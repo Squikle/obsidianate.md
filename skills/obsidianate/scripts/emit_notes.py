@@ -88,7 +88,7 @@ def safe_rel(path, where):
     bad = sorted(BAD_NAME_CHARS & set(stem))
     if bad and not norm.startswith(".obsidian"):
         raise ValueError(f"{where}: file name {base!r} has characters that break links: {' '.join(bad)}")
-    return norm
+    return norm.replace(os.sep, "/")
 
 
 def build(spec, vault):
@@ -130,6 +130,8 @@ def build(spec, vault):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("vault")
     ap.add_argument("spec")
@@ -150,7 +152,7 @@ def main():
     manifest = {}
     if os.path.exists(mpath):
         with open(mpath, encoding="utf-8") as fh:
-            manifest = json.load(fh)
+            manifest = {k.replace("\\", "/"): v for k, v in json.load(fh).items()}
 
     counts = {"create": 0, "update": 0, "unchanged": 0, "skip": 0}
     for rel, content, is_merge in items:
@@ -174,7 +176,7 @@ def main():
             print(f"{action.upper():9} {rel}" + (f"  -- {reason}" if reason else ""))
         if action in ("create", "update") and not args.dry_run:
             os.makedirs(os.path.dirname(full) or vault, exist_ok=True)
-            with open(full, "w", encoding="utf-8") as fh:
+            with open(full, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(content)
         if action in ("create", "update", "unchanged"):
             manifest[rel] = sha(content)
@@ -185,7 +187,7 @@ def main():
         dirs[:] = [d for d in dirs if not d.startswith(".") and d != "node_modules"]
         for f in files:
             if f.endswith(".md"):
-                names.setdefault(f.lower(), []).append(os.path.relpath(os.path.join(root, f), vault))
+                names.setdefault(f.lower(), []).append(os.path.relpath(os.path.join(root, f), vault).replace(os.sep, "/"))
     for rel, _, _ in items:
         same = names.get(os.path.basename(rel).lower(), [])
         if len(same) > 1:
@@ -194,7 +196,7 @@ def main():
 
     if not args.dry_run:
         os.makedirs(os.path.dirname(mpath), exist_ok=True)
-        with open(mpath, "w", encoding="utf-8") as fh:
+        with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(manifest, fh, indent=2, sort_keys=True)
             fh.write("\n")
     print(("DRY RUN " if args.dry_run else "") + ", ".join(f"{k}: {v}" for k, v in counts.items()))

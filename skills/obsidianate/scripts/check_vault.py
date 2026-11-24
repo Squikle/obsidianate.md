@@ -70,7 +70,7 @@ def yaml_load(text):
         code = ("require 'yaml'; require 'json'; require 'date'; "
                 "d = YAML.safe_load($stdin.read, permitted_classes: [Date, Time], aliases: true); "
                 "puts JSON.generate(d)")
-        p = subprocess.run(["ruby", "-e", code], input=text, capture_output=True, text=True)
+        p = subprocess.run(["ruby", "-e", code], input=text, capture_output=True, text=True, encoding="utf-8")
         if p.returncode != 0:
             return None, (p.stderr.strip().splitlines() or ["YAML error"])[-1]
         return json.loads(p.stdout), None
@@ -83,7 +83,7 @@ def walk(vault):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d != "node_modules"]
         for f in files:
             if not f.startswith("."):
-                yield os.path.relpath(os.path.join(root, f), vault)
+                yield os.path.relpath(os.path.join(root, f), vault).replace(os.sep, "/")
 
 
 def resolve(name, files, here):
@@ -326,6 +326,8 @@ def check_canvas(path, text, files, rep):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("vault")
     ap.add_argument("--all-errors", action="store_true")
@@ -336,7 +338,7 @@ def main():
     mpath = os.path.join(vault, ".obsidianate", "manifest.json")
     if os.path.exists(mpath):
         with open(mpath, encoding="utf-8") as fh:
-            owned = set(json.load(fh).keys())
+            owned = {k.replace("\\", "/") for k in json.load(fh)}
     rep = Report(owned, args.all_errors)
 
     files = sorted(walk(vault))
