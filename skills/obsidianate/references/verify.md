@@ -1,0 +1,59 @@
+# Verifying a vault
+
+Two layers: a static check that runs anywhere, and a render check that needs the Obsidian desktop app.
+
+## Static check
+
+```bash
+python3 <skill dir>/scripts/check_vault.py <vault>
+```
+
+| Check | Catches |
+|---|---|
+| Frontmatter | YAML errors, unquoted `[[links]]`, nested objects, bad tags, one key with mixed types across notes |
+| Links and embeds | Missing notes, missing headings and block ids, missing base views, ambiguous bare names, `#anchor` links |
+| Bases (files and inline blocks) | YAML errors, undefined `formula.x`, `properties` keys without a prefix, ignored sorts, kanban grouped by a formula, duplicate view names, `file.backlinks` |
+| Canvas | JSON errors, duplicate ids, edges to missing nodes, file nodes to missing files, literal `\n` |
+
+- Problems in files that the emitter wrote are `ERROR`s; problems in pre-existing docs are `WARN`s. Use `--all-errors` to treat everything as an error.
+- YAML is parsed with PyYAML, then `ruby -ryaml`. If neither exists, the summary reads `yaml: NOT CHECKED`; say so in the hand-over, or install PyYAML (`python3 -m pip install pyyaml`) with the user's yes.
+- The check cannot evaluate formulas or confirm rendering. Those need the app.
+
+## Render check with the Obsidian CLI
+
+The `obsidian` command ships with the desktop app and talks to the running instance.
+
+1. **Available?** Run `obsidian help`. On macOS the binary may sit at `/Applications/Obsidian.app/Contents/MacOS/obsidian-cli` without being on `PATH`.
+   - "Command line interface is not enabled": ask the user to turn on Settings → General → Advanced → Command line interface.
+   - Cannot find Obsidian: ask the user to open the app with the vault.
+   - A sandboxed shell may block the CLI's local socket; the message looks the same.
+2. **Open the vault:** `open "obsidian://open?path=<url-encoded absolute path of the hub note>"` (macOS; `xdg-open` on Linux, `start ""` on Windows).
+3. **Errors:** `obsidian dev:debug on` once, then open each base and the hub note and run `obsidian dev:errors`.
+4. **Look:** `obsidian dev:screenshot` prints a PNG path; read the image. Check the hub note, every view of each base (switch views from the menu at the top of the base) and one note of each entity type.
+5. **DOM, when a view looks empty:** `obsidian dev:dom selector="<css selector>" text` prints the text of the matching elements.
+
+The CLI exits with status 0 even when a command fails, so read its output. Run `obsidian help` for current commands; they change between releases. Docs: <https://help.obsidian.md/cli>.
+
+## Without the CLI
+
+Ask the user to open the hub note and report what they see, with a short checklist:
+
+- Each embedded base shows rows, not "No results" or a YAML error.
+- The kanban columns appear in `groupOrder` order, and dragging a card changes the note's property.
+- The section embeds in entity notes show the source text, not an error.
+- The width snippet is on: Settings → Appearance → CSS snippets → reload, then enable `wide-notes`. "Readable line length" must stay on for the width to apply.
+
+List every unchecked item as unverified in the hand-over.
+
+## Common render failures
+
+| Symptom | Cause |
+|---|---|
+| Base shows a YAML error | Quoting; see [bases.md](bases.md#yaml-traps) |
+| Base shows no rows | Filter folder or tag differs from the notes; a property name typo; a view filter compares against a value spelled differently |
+| Column header shows the raw key | `properties:` key without the `note.` prefix |
+| Sort has no effect | Lowercase `asc`, or `sort` written as a string |
+| A section embed shows an error | The embed heading differs from the source heading, or the source heading changed |
+| Kanban cards don't move | Grouped by a formula or a `file.*` property |
+| Counts go stale | `file.backlinks` in a formula |
+| A link shows as plain text in properties | Unquoted `[[...]]` in YAML |

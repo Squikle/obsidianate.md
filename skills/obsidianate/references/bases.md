@@ -1,0 +1,138 @@
+# Bases
+
+A `.base` file is YAML that defines a query over notes: which notes to include, computed columns, and views. It stores no data. Bases is a core plugin (Settings → Core plugins → Bases); the kanban view needs Obsidian 1.14 or later. Full docs: <https://help.obsidian.md/bases/syntax>.
+
+## Schema
+
+```yaml
+filters:                      # applies to every view
+  and:
+    - file.inFolder("services")
+    - file.hasTag("shop/service")
+formulas:                     # computed, read-only columns
+  icon: 'if(status == "Blocked", "⛔", if(status == "Ready", "✅", "⏳"))'
+  rank: 'if(status == "Blocked", 1, if(status == "In progress", 2, 3))'
+properties:                   # column labels; note properties need the note. prefix
+  note.status:
+    displayName: "Status"
+  formula.icon:
+    displayName: "State"
+summaries:                    # optional custom summaries
+  avg_tier: 'values.mean().round(1)'
+views:
+  - type: table               # table | cards | list | kanban | map
+    name: "By status"         # embeds select views by this exact name
+    groupBy:
+      property: status
+      direction: ASC
+    groupOrder: [Blocked, In progress, Ready]
+    sort:
+      - property: formula.rank
+        direction: ASC        # uppercase ASC or DESC, or the entry is ignored
+    filters:                  # this view only
+      and:
+        - 'status != "Done"'
+    order:                    # shown columns, in order
+      - file.name
+      - formula.icon
+      - owners
+    summaries:
+      file.name: Filled       # count of rows per group
+    limit: 50
+```
+
+- **Filters** are a string or a map with exactly one of `and`, `or`, `not`; they nest. Operators: `== != > < >= <= && || !`.
+- **Property names:** `status` or `note.status` (frontmatter), `file.name`, `file.path`, `file.folder`, `file.mtime`, `file.tags`, `file.links` (file metadata), `formula.icon` (formulas). In the top-level `properties:` map, always write the `note.` prefix; a bare key is ignored.
+- **`this`:** in a `.base` file opened on its own, the base file. In an embed or an inline ```` ```base ```` block, the note that holds it. In the sidebar, the active note.
+
+## Functions you will use
+
+| Function | Use |
+|---|---|
+| `if(cond, a, b)` | Icons, labels, sort ranks |
+| `file.inFolder("x")`, `file.hasTag("t")`, `file.hasProperty("p")` | Scope |
+| `file.hasLink(this.file)` | "Notes that link to this note" in an inline base |
+| `list(p).contains(x)`, `.length`, `.join(", ")`, `.map(...)`, `.filter(...)` | List properties (`value` and `index` inside `map` and `filter`) |
+| `p.contains("x")`, `.lower()`, `.startsWith()`, `.isEmpty()` | Strings |
+| `date(p)`, `today()`, `now()`, `(date(due) - today()).days` | Dates. Subtracting dates gives a Duration; read `.days` before rounding |
+| `link(path, text)`, `file.asLink()`, `icon("lucide-name")` | Rendering |
+| `number(x)`, `.round(n)`, `.toFixed(n)` | Numbers |
+
+Guard optional properties: `if(due, (date(due) - today()).days, "")`. Complete list: <https://help.obsidian.md/bases/functions>.
+
+## Patterns
+
+**Icon column from an enum:**
+
+```yaml
+formulas:
+  state: 'if(status == "Blocked", "⛔ Blocked", if(status == "At risk", "⚠️ At risk", "✅ OK"))'
+```
+
+**Custom sort order** (a text property sorts A→Z otherwise):
+
+```yaml
+formulas:
+  rank: 'if(severity == "high", 1, if(severity == "medium", 2, 3))'
+views:
+  - type: table
+    name: "By severity"
+    sort:
+      - property: formula.rank
+        direction: ASC
+```
+
+**Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.
+
+**Owner note with its own items** (inline block inside `teams/Payments team.md`):
+
+````markdown
+```base
+filters:
+  and:
+    - file.inFolder("services")
+    - file.hasLink(this.file)
+views:
+  - type: table
+    name: "Owned services"
+    order: [file.name, status, tier]
+```
+````
+
+**Build board** (dragging a card writes `status` into the note):
+
+```yaml
+views:
+  - type: kanban
+    name: "Board"
+    groupBy:
+      property: note.status
+      direction: ASC
+    groupOrder: [Blocked, Ready, In progress, Done]
+    order: [file.name, formula.state, jira]
+```
+
+Grouping by a formula, or by a `file.*` property other than `file.folder`, makes the cards fixed.
+
+## Editing in a base
+
+| Cell | Editable |
+|---|---|
+| A note property (`status`, `jira`) | Yes. The value is written to that note's frontmatter |
+| A formula column | No. Change the inputs or the formula |
+| A `file.*` column | No |
+| A kanban card | Drag it to change the `groupBy` property |
+
+If nothing edits at all, check that the column really is a note property and not a formula, then look for errors with the CLI (see [verify.md](verify.md)).
+
+## YAML traps
+
+- Wrap a formula that contains double quotes in single quotes: `'if(done, "Yes", "No")'`.
+- Quote view names and display names that contain `: # , [ ] { }`.
+- Each `formula.x` in `order`, `sort`, `groupBy` or `properties` needs a matching `formulas.x`; a missing one fails silently.
+- `displayName: ""` falls back to the raw name; it does not hide the header.
+- View names must be unique within a base, because embeds pick a view by name.
+
+## Credits
+
+Schema and function tables adapted from [obsidianmd/obsidian-skills](https://github.com/obsidianmd/obsidian-skills) (`obsidian-bases`), MIT License, © 2026 Steph Ango.

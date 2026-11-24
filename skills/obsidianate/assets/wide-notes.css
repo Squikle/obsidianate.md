@@ -1,0 +1,11 @@
+/* Wider readable line length: 700px default -> 960px (+37%).
+   "Readable line length" must stay on in Settings -> Editor. */
+body {
+  --file-line-width: 960px;
+}
+
+/* Tables use the full note width in reading view and live preview. */
+.markdown-rendered table,
+.markdown-source-view.mod-cm6 .cm-table-widget table {
+  width: 100%;
+}

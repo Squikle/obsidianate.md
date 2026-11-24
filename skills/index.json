@@ -1,0 +1,20 @@
+{
+  "skills": [
+    {
+      "name": "obsidianate",
+      "version": "1",
+      "files": [
+        "SKILL.md",
+        "references/modeling.md",
+        "references/spec-format.md",
+        "references/obsidian-syntax.md",
+        "references/bases.md",
+        "references/canvas.md",
+        "references/verify.md",
+        "scripts/emit_notes.py",
+        "scripts/check_vault.py",
+        "assets/wide-notes.css"
+      ]
+    }
+  ]
+}
