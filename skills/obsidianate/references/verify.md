@@ -58,4 +58,9 @@ List every unchecked item as unverified in the hand-over.
 | Counts go stale | `file.backlinks` in a formula |
 | A link shows as plain text in properties | Unquoted `[[...]]` in YAML |
 | Sort order changed after the user worked in the app | A column-header click wrote sort entries into the `.base` file; read `git diff` on `.base` files before committing |
+| An edit to a `.base` or `.obsidian/*.json` file is gone | The app had it open and wrote its own copy back; close that view or the graph, then edit again |
+| Graph settings the user changed are missing from `git status` | The app had not saved yet (it writes a few seconds later), or only `scale`/`close` changed and a clean filter drops them |
+| Loose `.base` nodes beside the graph | "Existing files only" is off; exclude the bases folder in the graph filter or in Excluded files |
+| A value is missing from a property's suggestions | Suggestions come from values already used for that key; use a checkbox for two states, or set the value once by hand |
+| Quotes vanish from frontmatter after an edit in the app | The app rewrites YAML (`"open"` becomes `open`); harmless, but a generator that rewrites frontmatter flips it back. A Linter plugin does the same on every save and fights the generator |
 | A per-note view (`#This note`) shows no rows | The view's `contains(this)` compares a property the notes spell differently, or the base was opened on its own, where `this` is the base file |

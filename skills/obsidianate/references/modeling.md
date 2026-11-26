@@ -7,7 +7,16 @@ How to turn a set of docs into entity notes, properties, relations and views. Th
 - An existing `.obsidian/` folder marks the vault root. Use it.
 - Otherwise, use the deepest folder that contains every doc to embed. Embeds and links resolve only inside the vault.
 - In a code repository, a `docs/` folder is usually a better root than the repo root, which would index source files too. Put the choice in the plan.
-- In a git repository, propose adding `.obsidian/workspace*.json` to `.gitignore`. Obsidian rewrites those files on every click. It also rewrites `graph.json`, `app.json`, `appearance.json` and open `.base` files when the user changes settings or clicks a column header; commit those changes on purpose, separately from content.
+- In a git repository, propose adding `.obsidian/workspace*.json`, `.obsidian/plugins/` and `.obsidian/community-plugins.json` to `.gitignore`. Obsidian rewrites the workspace files on every click, and plugin code is per machine.
+- Obsidian also rewrites `graph.json`, `app.json`, `appearance.json` and open `.base` files when the user changes a setting or clicks a column header. It saves some of these a few seconds after the change. Keep them tracked so the vault opens with the intended graph, views and settings, and commit the user's changes when they ask.
+- `graph.json` changes on every zoom (`scale`) and every time the graph opens or closes (`close`). A git clean filter drops just those two keys, so using the graph leaves git clean while real setting changes still show:
+
+  ```bash
+  # .gitattributes:   **/.obsidian/graph.json filter=obsidian-graph
+  # .gitfilters/obsidian-graph.py: json.load(stdin), pop "scale" and "close", json.dumps(indent=2, ensure_ascii=False)
+  git config filter.obsidian-graph.clean "python3 .gitfilters/obsidian-graph.py"   # once per clone; say so in the README
+  ```
+- Keep the vault root short: the hub note and a README. Generated reports go to `reports/`, superseded files to `archive/`, a glossary to `reference/`. Moving a file keeps wikilinks working (they resolve by name), but plain-text path citations and generated relative links (`../raw/x.txt`) must be updated.
 
 ## Finding entities
 
@@ -30,6 +39,10 @@ When the entity already is a file (an ADR, say), adding properties to that file 
 - **Start from questions.** List the questions a reader asks: "What is blocked?", "Who owns what?", "What is in progress?", "What is slow?". Each question becomes a view, and each view needs specific properties. Drop any property that no view and no relation uses.
 - **Keys:** `snake_case`, the same key and meaning across every entity type (`status` everywhere, not `state` in one folder).
 - **Enums:** a closed set of values written identically, for example `status: Blocked | Ready | In progress | Done`. List the allowed values in the plan. Sort orders and icons come from formulas, not from extra properties.
+- **There is no dropdown type.** The property types are text, list, number, checkbox, date, date & time and tags. The value editor suggests values already used for that key somewhere in the vault, so a value no note uses yet is not offered, and a key shared by several entity types (`status` on risks, decisions and services) offers all of their values.
+- **Two states → checkbox.** Use a checkbox for any yes/no state (`taken`, `solved`, `blocks_release`): a real toggle that can't be mistyped. Keep text only for states that may grow (`open`, `fixed`, later `won't fix`).
+- **Closed items hide themselves.** A done-style checkbox drives every view: views filter `!solved`, one extra view lists the solved ones, totals skip them, and the graph filter drops them (`-[solved:true]`). When closing one item should change another (an accepted decision makes a dependent task required or moot), the generator warns until someone resolves it.
+- **Derive, don't ask.** A property that follows from others (a service's `can_release` from its open blocking risks) is written by the generator, not typed by hand; a hand-set copy drifts. Say in the editors' note which properties are derived.
 - **Relations:** a list of quoted wikilinks, such as `owners: ["[[Team A]]"]`, on the side that owns the relation ([Relations](#relations)). Frontmatter links count in `file.links`, `file.hasLink()`, backlinks and the graph, so the body needs no second copy.
 - **Sources:** a `source` property holding a link to the exact section the data came from (`"[[architecture#Billing]]"`).
 - **Key names:** check each new key against every existing note, the hub note included. A key that already holds a URL in one note and a list in another is a type conflict.
@@ -87,13 +100,17 @@ jira:
 
 ## Hub note
 
-The hub is the vault's start page. Put it at the vault root and name it after the project.
+The hub is the vault's start page, read by people opening Obsidian for the first time. Put it at the vault root and name it by its subject in plain words ("Shop service health", not a ticket key); keep the ticket key as an alias.
 
 1. Frontmatter: `tags`, `aliases`, plus project facts (links to the tracker, the repo, the due date).
-2. An `abstract` callout with the verdict or summary in 2–4 lines, with counts.
-3. One `##` heading per main view, each followed by `![[Things.base#View name]]`. Put embedded bases directly under headings, not inside callouts; nobody has confirmed that a base inside a collapsed callout renders.
-4. A table of the source docs and what each holds, as wikilinks.
-5. Links to the remaining views, the canvas and the docs.
+2. A `tip` callout "Start here", 3–5 lines: what this page holds, where the other tables are (`views/`), what to send to someone without Obsidian, and a link to the editors' note.
+3. A collapsed `note` callout "Words used here": one plain line for each of 3–5 domain words.
+4. The summary or key findings, then the one main view embedded under its heading. Put embedded bases directly under headings, not inside callouts; nobody has confirmed that a base inside a collapsed callout renders.
+5. A "Views" table: the reader's question, then a link to the view note that answers it.
+6. A "Graph" section: how to open it (`Cmd+G`, `Ctrl+G` on Windows) and a table of what each colour means. Colours follow properties, so say they update by themselves.
+7. A "Get the latest version" line for git-backed vaults: Settings → Community plugins → Turn on → Browse, search Git, Install, Enable.
+
+Everything for editors (how the generator works, which properties are derived, which note owns which relation, the folder table) goes in a separate note such as `reference/How to edit this vault.md`. The hub links to it in one line.
 
 A base embed (`![[X.base#View]]`) runs that view inside the note, and `this` is the embedding note. A view that filters on `this` therefore gives each note its own rows from one shared file. Use that in place of copying an inline ```` ```base ```` block into every note.
 
@@ -109,15 +126,20 @@ A base embed (`![[X.base#View]]`) runs that view inside the note, and `this` is 
 | Everything | Wide table | Every property; good for bulk editing |
 | What belongs to this team or component? | Shared view embedded in each note | `list(owners).contains(this)` or `file.hasLink(this.file)` filter |
 
+| What should we act on first? | Priority table | Numeric formulas such as `list(services).length`, sorted DESC; counts across notes (items only this one holds) written by the generator |
+
 Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4–7 views per base. Name views by the question they answer, because embeds pick a view by its exact name.
+
+**One note per view.** Give each view a note in `views/` named by its question ("Risks that block the most services"), holding one sentence on how to read it and `![[Risks.base#…]]`. The sidebar then reads like a menu, and the formulas stay in one `.base` file. Splitting views into separate `.base` files would copy every formula into each.
 
 ## Optional extras
 
 - **Canvas:** a board with one group per enum value and file cards coloured by state. Worth it when the spatial grouping says something that a table doesn't. See [canvas.md](canvas.md).
 - **Width snippet:** [`assets/wide-notes.css`](../assets/wide-notes.css) widens notes and tables. Wide tables are common in converted docs.
-- **Graph view:** `.obsidian/graph.json` holds a `search` filter in search syntax (`path:x`, `tag:#a/b`, `-`, `OR`, parentheses). Centre it on the main entity type and add a folder only when its notes link mainly to that type. Leave out hubs, reports, glossaries and shared-mechanism notes, which link to everything and pull the graph into one knot. Before adding a folder, count its links to notes other than the main type; those make the web. Colour groups apply the first matching query, so list `["status":"a"]` per value and then `["status":]` as a catch-all. Pick colours for the other types that differ clearly from the state colours.
+- **Graph view:** `.obsidian/graph.json` holds a `search` filter in search syntax (`path:x`, `tag:#a/b`, `[key:value]`, `-`, `OR`, parentheses). Wrap an `OR` list before excluding: `(path:a OR path:b) -path:bases`. With "Existing files only" off, `.base` files can show as loose nodes; exclude their folder, or add it to Settings → Files and links → Excluded files, which also hides it from search. Centre it on the main entity type and add a folder only when its notes link mainly to that type. Leave out hubs, reports, glossaries and shared-mechanism notes, which link to everything and pull the graph into one knot. Before adding a folder, count its links to notes other than the main type; those make the web. Colour groups apply the first matching query, so list `["status":"a"]` per value and then `["status":]` as a catch-all, and put a state group (`path:risks [accepted:true]`) above its type group. Pick colours for the other types that differ clearly from the state colours.
 - **Raw evidence:** tab-separated or fixed-width output reads better as Markdown tables. Generate the tables from the file rather than pasting them: put cells containing `<`, `{`, `[`, `*` or `|` in backticks, escape `|`, right-align numeric columns, fold tables over about 30 rows into a collapsed callout, and keep JSON and logs as fenced text. Check that every token of the file appears in the table, in order.
 - **A long source doc cited by line number:** keep it verbatim, because other files cite its lines. Generate one note per section from its line range (store the range as a property), and turn bold lead-ins (`- **Metric:** …`) into headings so links can target `#Metric`. Replace each line citation with a heading link by finding the cited phrase in the section.
+- **Two reports:** a generator can write a full portable report and a brief one for non-technical readers (verdicts, open items and decisions only). Links in the brief to what it leaves out point to the full report's anchors (`REPORT.md#slug`), so one set of notes feeds both.
 - **Task checkboxes** in owner notes for open questions (`- [ ] …`). Obsidian's task search and the CLI's `tasks` command find them.
 
 ## Worked example

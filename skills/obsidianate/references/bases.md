@@ -84,6 +84,49 @@ views:
 
 Icon-prefixed text sorts by code point, not by meaning: ⚠️ `U+26A0` < ⛔ `U+26D4` < ✅ `U+2705`, so neither direction gives OK, warning, blocked. A rank formula fixes only the view's saved sort. A column-header click in the app sorts by the column's text and writes its sort entries to the top of the view's `sort` list, ahead of the rank. When readers sort by clicking headers, pick icons whose code points run in severity order, such as 🟩 `U+1F7E9`, 🟧 `U+1F7E7`, 🟥 `U+1F7E5`.
 
+**Hide closed items, list them apart:**
+
+```yaml
+views:
+  - type: table
+    name: "Open risks"
+    filters:
+      and:
+        - "!accepted"
+  - type: table
+    name: "Accepted risks"
+    filters:
+      and:
+        - accepted
+```
+
+**Priority view across two folders:** numbers sort correctly, unlike icon text.
+
+```yaml
+filters:
+  or:
+    - file.inFolder("risks")
+    - file.inFolder("decisions")
+formulas:
+  reach: 'list(services).length'
+  holds: 'if(file.inFolder("decisions") && blocks_release && !taken, list(services).length, 0)'
+views:
+  - type: table
+    name: "What to act on first"
+    filters:
+      or:
+        - and: ['file.inFolder("risks")', '!accepted']
+        - and: ['file.inFolder("decisions")', '!taken']
+    order: [file.name, formula.holds, formula.reach, owners]
+    sort:
+      - property: formula.holds
+        direction: DESC
+      - property: formula.reach
+        direction: DESC
+```
+
+A count that needs other notes (services this decision alone holds) is a number property written by the generator; sort on it like any note property. Not yet seen rendered: the nested `or` of `and` view filter, and sorting on a generator-written number.
+
 **Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.
 
 **Owner note with its own items** (inline block inside `teams/Payments team.md`):

@@ -6,7 +6,9 @@ An agent skill and a `/obsidianate` command that turn a project's Markdown docs 
 - **Section embeds**, so the prose stays in the original docs and is never copied.
 - **Bases** views over the properties: grouped tables, filtered tables, a kanban board, cards.
 - **Relation views**: each relation is stored on one note, and the other side shows it through a shared base view, so one edit updates both.
-- **A hub note**, an optional **Canvas** board and a CSS snippet that widens notes and tables.
+- **A hub note** written for people new to Obsidian: a short start-here, view notes named by their question, a graph colour key. Editor rules live in a separate note.
+- **Checkbox states** for anything yes/no, so closed items drop out of views, totals and the graph by themselves.
+- An optional **Canvas** board and a CSS snippet that widens notes and tables.
 
 The original docs are left untouched. The agent shows a plan and waits for approval before writing anything.
 
