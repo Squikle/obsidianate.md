@@ -21,7 +21,7 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 
 1. **Survey, read-only.** List the docs: `git ls-files '*.md' '*.mdx' '*.markdown'`, or `find` without `node_modules`, `vendor`, build output and dot-directories. Read each doc's headings and tables, not only its name. Record: an existing `.obsidian/` (that folder's parent is the vault root), existing frontmatter, the link style (wikilinks, relative `[x](y.md)`, `#anchor`), and files that share a name. **Done when** every doc has a role: hub (where a reader starts), reference, decision record, how-to, log or raw evidence.
 
-2. **Model.** Read [references/modeling.md](references/modeling.md). Find the **entities**: things that recur at least 3 times with the same attributes. For each entity type, pick a folder, a tag, the properties with their allowed values, the relations, and the source section each note embeds. Derive the views from the questions a reader asks. **Done when** every property feeds a view (group, filter, sort, kanban column or shown column) or a relation, and every view answers a named question.
+2. **Model.** Read [references/modeling.md](references/modeling.md). Find the **entities**: things that recur at least 3 times with the same attributes. For each entity type, pick a folder, a tag, the properties with their allowed values, the relations with the side that owns each, and the source section each note embeds. Derive the views from the questions a reader asks. **Done when** every property feeds a view (group, filter, sort, kanban column or shown column) or a relation, and every view answers a named question.
 
 3. **Plan gate.** Show the plan as one table: vault root, entity types with counts, properties and their allowed values, views per base, the hub note, extras (canvas, width snippet), and every file to create or touch. Ask the user to approve it, with the question tool if there is one. Skip the gate only when the request says to proceed without asking.
 
@@ -33,7 +33,7 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 
 7. **Hand over.** Tell the user:
    - **Start:** the hub note.
-   - **Edit data:** in note properties. Formula columns are read-only, and dragging a kanban card changes its note's property.
+   - **Edit data:** in note properties, and each relation in the note that owns it. Formula columns are read-only, and dragging a kanban card changes its note's property.
    - **Regenerate:** edit `spec.json`, then rerun step 5.
    - **Unverified:** the features nobody has seen render yet.
    - **Doc issues found:** the checker's `WARN` lines for the pre-existing docs, left unfixed.
@@ -41,6 +41,8 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 ## Rules
 
 - **Additive.** Create new folders, `.obsidian/` config and `.obsidianate/` only. Edit an existing doc only when the user asks; then warn that wikilinks, embeds and callouts do not render on GitHub or GitLab.
-- **One place per fact.** Prose lives in the docs and is embedded. Data lives in properties. A note body adds only what the docs lack: a verdict callout, relation links and a list of sources.
+- **One place per fact.** Prose lives in the docs and is embedded. Data lives in properties. A note body adds only what the docs lack: a verdict callout, relation links and a list of sources. A link stays correct when its target changes; a copy of the target's status or effect beside the link goes stale. Link, and add only what is local to this note.
+- **One owner per relation.** The note that holds the per-pair context (why this item matters to that one) owns the link. The other side shows it through a shared base view. Details: [references/modeling.md](references/modeling.md#relations).
+- **Generated content is output.** A block or property that a script writes is edited through its inputs, then the script reruns. The hub note says which properties are derived.
 - **Evidence over memory.** Each property value traces to a line in the docs. When a value is an inference, say so in the plan.
 - **Closed vocabularies.** Enum properties use a small closed set of values, written identically in every note, because Bases groups and filters by exact text.

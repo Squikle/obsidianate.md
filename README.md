@@ -5,6 +5,7 @@ An agent skill and a `/obsidianate` command that turn a project's Markdown docs 
 - **Entity notes** with properties, one for each thing the docs describe repeatedly (services, decisions, risks, teams).
 - **Section embeds**, so the prose stays in the original docs and is never copied.
 - **Bases** views over the properties: grouped tables, filtered tables, a kanban board, cards.
+- **Relation views**: each relation is stored on one note, and the other side shows it through a shared base view, so one edit updates both.
 - **A hub note**, an optional **Canvas** board and a CSS snippet that widens notes and tables.
 
 The original docs are left untouched. The agent shows a plan and waits for approval before writing anything.

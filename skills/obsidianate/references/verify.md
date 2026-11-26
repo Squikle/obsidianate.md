@@ -57,3 +57,5 @@ List every unchecked item as unverified in the hand-over.
 | Kanban cards don't move | Grouped by a formula or a `file.*` property |
 | Counts go stale | `file.backlinks` in a formula |
 | A link shows as plain text in properties | Unquoted `[[...]]` in YAML |
+| Sort order changed after the user worked in the app | A column-header click wrote sort entries into the `.base` file; read `git diff` on `.base` files before committing |
+| A per-note view (`#This note`) shows no rows | The view's `contains(this)` compares a property the notes spell differently, or the base was opened on its own, where `this` is the base file |

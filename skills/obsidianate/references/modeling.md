@@ -7,7 +7,7 @@ How to turn a set of docs into entity notes, properties, relations and views. Th
 - An existing `.obsidian/` folder marks the vault root. Use it.
 - Otherwise, use the deepest folder that contains every doc to embed. Embeds and links resolve only inside the vault.
 - In a code repository, a `docs/` folder is usually a better root than the repo root, which would index source files too. Put the choice in the plan.
-- In a git repository, propose adding `.obsidian/workspace*.json` to `.gitignore`. Obsidian rewrites those files on every click.
+- In a git repository, propose adding `.obsidian/workspace*.json` to `.gitignore`. Obsidian rewrites those files on every click. It also rewrites `graph.json`, `app.json`, `appearance.json` and open `.base` files when the user changes settings or clicks a column header; commit those changes on purpose, separately from content.
 
 ## Finding entities
 
@@ -30,11 +30,23 @@ When the entity already is a file (an ADR, say), adding properties to that file 
 - **Start from questions.** List the questions a reader asks: "What is blocked?", "Who owns what?", "What is in progress?", "What is slow?". Each question becomes a view, and each view needs specific properties. Drop any property that no view and no relation uses.
 - **Keys:** `snake_case`, the same key and meaning across every entity type (`status` everywhere, not `state` in one folder).
 - **Enums:** a closed set of values written identically, for example `status: Blocked | Ready | In progress | Done`. List the allowed values in the plan. Sort orders and icons come from formulas, not from extra properties.
-- **Relations:** a list of quoted wikilinks, such as `owners: ["[[Team A]]"]`. Also link the same notes in the body (a callout line is enough). `file.hasLink()` and the graph then see them for certain.
+- **Relations:** a list of quoted wikilinks, such as `owners: ["[[Team A]]"]`, on the side that owns the relation ([Relations](#relations)). Frontmatter links count in `file.links`, `file.hasLink()`, backlinks and the graph, so the body needs no second copy.
 - **Sources:** a `source` property holding a link to the exact section the data came from (`"[[architecture#Billing]]"`).
+- **Key names:** check each new key against every existing note, the hub note included. A key that already holds a URL in one note and a list in another is a type conflict.
 - **Types:** declare each key's type in `.obsidian/types.json` (see [obsidian-syntax.md](obsidian-syntax.md#property-types)). One key, one type in every note; mixed types make Obsidian show a type-conflict warning.
 - **Tags:** one tag per entity type, namespaced: `<project>/<type>`, such as `shop/service`. The base filters on folder and tag, so a stray note in the folder stays out.
 - **Free text:** keep it short (one line, such as `main_gap`). Longer prose belongs in the docs and gets embedded.
+
+## Relations
+
+A relation written on both sides, or as a property plus a matching body list, needs every edit twice and drifts. Give each relation one owner:
+
+- **Owner:** the side that holds the per-pair context, or else the side that changes more often. Example: a risk note owns `services:` because "why this risk matters to this service" is about the risk.
+- **Per-pair context:** a list property on the owner, one line per target, in the form `Target name: text`, such as `impact: ["Checkout: totals differ until fixed."]`. Keep the text plain; links inside formula output are not known to render.
+- **Other side:** one shared view, embedded in each note: `![[Risks.base#This service]]`, with the view filtered by `list(services).contains(this)` and a formula that picks the line for `this` ([bases.md](bases.md#patterns)). One query file serves every note, and the view updates as soon as the owner changes.
+- **Derived wording:** text such as "blocks the release" comes from a formula over the owner's property, not typed per pair.
+- **Migrating existing lists:** first check that every copy agrees (body bullets, the property on each side) and report the differences. Move each pair's context into the owner's list, and drop wording a formula now supplies.
+- **Outside Obsidian:** GitHub and GitLab show the embed as text. A generated portable file (a report, an export) renders the same rows as a static table.
 
 ## Note anatomy
 
@@ -70,7 +82,8 @@ jira:
 - **H1** equals the file name.
 - **The verdict callout** comes first. Its type tracks the state: `success` (fine), `warning` (needs work), `danger` (blocked or broken), `info` (neutral). The title carries the 2–3 key properties so the note reads well without the properties panel.
 - **Details** embeds the source section. When an entity's text lives in several docs, embed one section per doc under its own sub-heading.
-- **Related** links the other entities and the other sections that mention this one.
+- **Related** links the other entities and the other sections that mention this one, apart from those a relation view already lists.
+- **Status rows** (in the verdict callout or a status table) each state only their own finding. When the cause belongs to another row, this row names only its effect, in plain words.
 
 ## Hub note
 
@@ -82,7 +95,7 @@ The hub is the vault's start page. Put it at the vault root and name it after th
 4. A table of the source docs and what each holds, as wikilinks.
 5. Links to the remaining views, the canvas and the docs.
 
-A plain base embed (`![[X.base#View]]`) shows the base's own filters. An inline ```` ```base ```` block shows a per-note query, where `this` is the note that holds the block.
+A base embed (`![[X.base#View]]`) runs that view inside the note, and `this` is the embedding note. A view that filters on `this` therefore gives each note its own rows from one shared file. Use that in place of copying an inline ```` ```base ```` block into every note.
 
 ## Views
 
@@ -94,7 +107,7 @@ A plain base embed (`![[X.base#View]]`) shows the base's own filters. An inline 
 | What is the state of the work? | Kanban | `groupBy` a **note** property such as `status`, `groupOrder` lists every column. Dragging edits the property |
 | Browse visually | Cards | A few short properties |
 | Everything | Wide table | Every property; good for bulk editing |
-| What belongs to this team or component? | Inline base in that note | `file.hasLink(this.file)` filter |
+| What belongs to this team or component? | Shared view embedded in each note | `list(owners).contains(this)` or `file.hasLink(this.file)` filter |
 
 Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4–7 views per base. Name views by the question they answer, because embeds pick a view by its exact name.
 
@@ -102,6 +115,9 @@ Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4�
 
 - **Canvas:** a board with one group per enum value and file cards coloured by state. Worth it when the spatial grouping says something that a table doesn't. See [canvas.md](canvas.md).
 - **Width snippet:** [`assets/wide-notes.css`](../assets/wide-notes.css) widens notes and tables. Wide tables are common in converted docs.
+- **Graph view:** `.obsidian/graph.json` holds a `search` filter in search syntax (`path:x`, `tag:#a/b`, `-`, `OR`, parentheses). Centre it on the main entity type and add a folder only when its notes link mainly to that type. Leave out hubs, reports, glossaries and shared-mechanism notes, which link to everything and pull the graph into one knot. Before adding a folder, count its links to notes other than the main type; those make the web. Colour groups apply the first matching query, so list `["status":"a"]` per value and then `["status":]` as a catch-all. Pick colours for the other types that differ clearly from the state colours.
+- **Raw evidence:** tab-separated or fixed-width output reads better as Markdown tables. Generate the tables from the file rather than pasting them: put cells containing `<`, `{`, `[`, `*` or `|` in backticks, escape `|`, right-align numeric columns, fold tables over about 30 rows into a collapsed callout, and keep JSON and logs as fenced text. Check that every token of the file appears in the table, in order.
+- **A long source doc cited by line number:** keep it verbatim, because other files cite its lines. Generate one note per section from its line range (store the range as a property), and turn bold lead-ins (`- **Metric:** …`) into headings so links can target `#Metric`. Replace each line citation with a heading link by finding the cited phrase in the section.
 - **Task checkboxes** in owner notes for open questions (`- [ ] …`). Obsidian's task search and the CLI's `tasks` command find them.
 
 ## Worked example

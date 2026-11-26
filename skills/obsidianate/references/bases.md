@@ -82,6 +82,8 @@ views:
         direction: ASC
 ```
 
+Icon-prefixed text sorts by code point, not by meaning: ⚠️ `U+26A0` < ⛔ `U+26D4` < ✅ `U+2705`, so neither direction gives OK, warning, blocked. A rank formula fixes only the view's saved sort. A column-header click in the app sorts by the column's text and writes its sort entries to the top of the view's `sort` list, ahead of the rank. When readers sort by clicking headers, pick icons whose code points run in severity order, such as 🟩 `U+1F7E9`, 🟧 `U+1F7E7`, 🟥 `U+1F7E5`.
+
 **Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.
 
 **Owner note with its own items** (inline block inside `teams/Payments team.md`):
@@ -98,6 +100,28 @@ views:
     order: [file.name, status, tier]
 ```
 ````
+
+**One shared view, per-note rows.** The owner notes (here `risks/`) hold `services:` links and per-pair `impact:` lines (`"Checkout: totals differ until fixed."`). Each service note embeds `![[Risks.base#This service]]`:
+
+```yaml
+filters:
+  and:
+    - file.inFolder("risks")
+formulas:
+  here: 'if(impact, list(impact).filter(value.startsWith(this.file.name + ": ")).map(value.replace(this.file.name + ": ", "")).join(" "), "")'
+properties:
+  formula.here:
+    displayName: "For this service"
+views:
+  - type: table
+    name: "This service"
+    filters:
+      and:
+        - list(services).contains(this)
+    order: [file.name, status, formula.here]
+```
+
+`this` is the embedding note, and a link list compares with `contains(this)`. Opened on its own, the view is empty, because `this` is then the base file. Not yet seen rendered: `this` inside a `filter()` or `map()` expression; check it in the app before rolling it out.
 
 **Build board** (dragging a card writes `status` into the note):
 
