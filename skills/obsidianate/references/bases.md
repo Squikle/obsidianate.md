@@ -125,7 +125,15 @@ views:
         direction: DESC
 ```
 
-A count that needs other notes (services this decision alone holds) is a number property written by the generator; sort on it like any note property. Not yet seen rendered: the nested `or` of `and` view filter, and sorting on a generator-written number.
+**Counts that read other notes stay live.** `link.asFile().properties` returns the linked note's properties, typed the same way as the row's own (link strings become links, so `.asFile()` chains). Filters nest: the inner `value` shadows the outer one, and the receiver of the inner `filter` is evaluated with the outer `value`. Services that wait on this decision alone:
+
+```yaml
+frees: 'if(blocks_release && !accepted, list(services).filter(list(value.asFile().properties.decisions).filter(value.asFile().properties.blocks_release && !value.asFile().properties.accepted).length == 1).length, 0)'
+```
+
+Bases has `file.backlinks`, but it is slow and does not refresh. For counts over the notes that link here (open tasks waiting on this decision), let the generator write the reverse link list (`tasks: [[...]]`) on this note, which changes only when the structure does, and count it live: `list(tasks).filter(!value.asFile().properties.done).length`. Never let the generator write the count itself; it goes stale the moment someone ticks a checkbox.
+
+Lookups cache the linked note's properties: after editing only the linked note, a base that is already open may need reopening (Formulas docs). Verified in the app source (Obsidian 1.15.1: `fromFrontMatter`, list `filter` scope), not yet seen rendered: the nested `or` of `and` view filter.
 
 **Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.
 

@@ -63,4 +63,6 @@ List every unchecked item as unverified in the hand-over.
 | Loose `.base` nodes beside the graph | "Existing files only" is off; exclude the bases folder in the graph filter or in Excluded files |
 | A value is missing from a property's suggestions | Suggestions come from values already used for that key; use a checkbox for two states, or set the value once by hand |
 | Quotes vanish from frontmatter after an edit in the app | The app rewrites YAML (`"open"` becomes `open`); harmless, but a generator that rewrites frontmatter flips it back. A Linter plugin does the same on every save and fights the generator |
+| A kanban view's cards cannot be dragged | It groups by a formula, which makes it read-only; intended for a derived state, otherwise group by a note property |
+| A lookup formula (`asFile().properties`) shows an old value | The linked note changed, not the row; reopen the base |
 | A per-note view (`#This note`) shows no rows | The view's `contains(this)` compares a property the notes spell differently, or the base was opened on its own, where `this` is the base file |

@@ -42,7 +42,7 @@ When the entity already is a file (an ADR, say), adding properties to that file 
 - **There is no dropdown type.** The property types are text, list, number, checkbox, date, date & time and tags. The value editor suggests values already used for that key somewhere in the vault, so a value no note uses yet is not offered, and a key shared by several entity types (`status` on risks, decisions and services) offers all of their values.
 - **Two states → checkbox.** Use a checkbox for any yes/no state (`taken`, `solved`, `blocks_release`): a real toggle that can't be mistyped. Keep text only for states that may grow (`open`, `fixed`, later `won't fix`).
 - **Closed items hide themselves.** A done-style checkbox drives every view: views filter `!solved`, one extra view lists the solved ones, totals skip them, and the graph filter drops them (`-[solved:true]`). When closing one item should change another (an accepted decision makes a dependent task required or moot), the generator warns until someone resolves it.
-- **Derive, don't ask.** A property that follows from others (a service's `can_release` from its open blocking risks) is written by the generator, not typed by hand; a hand-set copy drifts. Say in the editors' note which properties are derived.
+- **Derive, don't ask, and derive live.** A value that follows from others (a service's "ready to release" from its open blocking risks) is a base formula over the linked notes' properties ([bases.md](bases.md#patterns)), so ticking a checkbox updates it with no build. The generator writes only structure: reverse link lists, which change when notes are added, not when states change. Never a hand-set copy, and never a generator-written state or count; both drift. Say in the editors' note which values are live.
 - **Relations:** a list of quoted wikilinks, such as `owners: ["[[Team A]]"]`, on the side that owns the relation ([Relations](#relations)). Frontmatter links count in `file.links`, `file.hasLink()`, backlinks and the graph, so the body needs no second copy.
 - **Sources:** a `source` property holding a link to the exact section the data came from (`"[[architecture#Billing]]"`).
 - **Key names:** check each new key against every existing note, the hub note included. A key that already holds a URL in one note and a list in another is a type conflict.
@@ -126,7 +126,7 @@ A base embed (`![[X.base#View]]`) runs that view inside the note, and `this` is 
 | Everything | Wide table | Every property; good for bulk editing |
 | What belongs to this team or component? | Shared view embedded in each note | `list(owners).contains(this)` or `file.hasLink(this.file)` filter |
 
-| What should we act on first? | Priority table | Numeric formulas such as `list(services).length`, sorted DESC; counts across notes (items only this one holds) written by the generator |
+| What should we act on first? | Priority table | Numeric formulas such as `list(services).length`, sorted DESC; counts across notes (items only this one holds) as live `asFile()` formulas |
 
 Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4–7 views per base. Name views by the question they answer, because embeds pick a view by its exact name.
 
