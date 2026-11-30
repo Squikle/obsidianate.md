@@ -48,6 +48,8 @@ When the entity already is a file (an ADR, say), adding properties to that file 
 - **Key names:** check each new key against every existing note, the hub note included. A key that already holds a URL in one note and a list in another is a type conflict.
 - **Types:** declare each key's type in `.obsidian/types.json` (see [obsidian-syntax.md](obsidian-syntax.md#property-types)). One key, one type in every note; mixed types make Obsidian show a type-conflict warning.
 - **Tags:** one tag per entity type, namespaced: `<project>/<type>`, such as `shop/service`. The base filters on folder and tag, so a stray note in the folder stays out.
+- **Body lines that restate properties** (a "Size: 3 days" line under a `size` property) are written by the generator
+  from the property, or dropped. Hand-kept copies drift: one vault had 25 stale ones within a week.
 - **Free text:** keep it short (one line, such as `main_gap`). Longer prose belongs in the docs and gets embedded.
 
 ## Relations
@@ -108,6 +110,13 @@ The hub is the vault's start page, read by people opening Obsidian for the first
 4. The summary or key findings, then the one main view embedded under its heading. Put embedded bases directly under headings, not inside callouts; nobody has confirmed that a base inside a collapsed callout renders.
 5. A "Views" table: the reader's question, then a link to the view note that answers it.
 6. A "Graph" section: how to open it (`Cmd+G`, `Ctrl+G` on Windows) and a table of what each colour means. Colours follow properties, so say they update by themselves.
+   - **One colour per meaning.** Each entity type and each state gets its own colour, never reused. Keep red for blocked
+     and green for ready; give in-between states other hues (orange, yellow), and pick icons whose rendered colour
+     matches the graph colour (emoji moons render yellow, whatever state they stand for).
+   - **The graph reads stored properties only.** Colour groups query `[status:blocked]`, not base formulas. A state the
+     graph must show is a property the generator writes, so it lags until the next build; the editors' note says so.
+   - **Show what matters, not every note.** Filter the graph to the notes that hold something up (a `graph_hold`
+     checkbox the generator sets on anything that blocks), rather than every open item of a type.
 7. A "Get the latest version" line for git-backed vaults: Settings → Community plugins → Turn on → Browse, search Git, Install, Enable.
 
 Everything for editors (how the generator works, which properties are derived, which note owns which relation, the folder table) goes in a separate note such as `reference/How to edit this vault.md`. The hub links to it in one line.

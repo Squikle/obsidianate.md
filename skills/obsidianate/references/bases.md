@@ -135,6 +135,33 @@ Bases has `file.backlinks`, but it is slow and does not refresh. For counts over
 
 Lookups cache the linked note's properties: after editing only the linked note, a base that is already open may need reopening (Formulas docs). Verified in the app source (Obsidian 1.15.1: `fromFrontMatter`, list `filter` scope), not yet seen rendered: the nested `or` of `and` view filter.
 
+**Can this item start now?** A work item waits on its own prerequisites and on whatever blocks the things it delivers.
+The generator writes one list per item, `held_by`, joining both (its `waits_on` links plus each delivered service's
+`blocked_by`). That list changes only with the structure; the state stays live:
+
+```yaml
+formulas:
+  waiting_for: list(held_by).filter(!value.asFile().properties.done)
+  status: 'if(done, "✔️ done", if(formula.waiting_for.length > 0, "⏳ waits", "▶️ can start"))'
+```
+
+Ticking `done` on the last open prerequisite turns the item ▶️ with no build. Once the items move to an issue tracker,
+its blocking links own the dependency, and `held_by` is the list of links to create. A prerequisite that is only a vault
+note (an open question, a gap) has no issue to link to: give it one, or the tracker can't show the wait.
+
+**This note's own row.** Embed a view filtered to the embedding note, so a note shows its live formulas (status, what it
+waits on) at the top without copying them:
+
+```yaml
+views:
+  - type: table
+    name: "This task"
+    filters:
+      and:
+        - file.path == this.file.path
+    order: [formula.status, formula.waiting_for, owners]
+```
+
 **Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.
 
 **Owner note with its own items** (inline block inside `teams/Payments team.md`):

@@ -194,6 +194,32 @@ def check_links(path, text, files, md_info, base_views, rep):
             rep.add(path, f"markdown link to missing file {url}")
 
 
+def cells(line):
+    return re.sub(r"\\\|", "", line.strip()).strip("|").count("|") + 1
+
+
+def check_tables(path, text, rep):
+    """A row whose cell count differs from its header renders as a broken table: an unescaped `|` in a cell,
+    inline code included, or a `[[note|alias]]` link, which needs `[[note\\|alias]]` inside a table."""
+    _, body, offset = split_frontmatter(text)
+    lines, fence, i = body.split("\n"), None, 0
+    while i < len(lines):
+        m = re.match(r"^\s*(`{3,}|~{3,})", lines[i])
+        if m:
+            fence = None if fence and lines[i].strip().startswith(fence) else (fence or m.group(1))
+        elif fence is None and lines[i].lstrip().startswith("|") and i + 1 < len(lines) \
+                and re.match(r"^\s*\|?\s*:?-{3,}", lines[i + 1]):
+            want, j = cells(lines[i]), i + 2
+            while j < len(lines) and lines[j].lstrip().startswith("|"):
+                if cells(lines[j]) != want:
+                    rep.add(path, f"line {offset + j + 1}: table row has {cells(lines[j])} cells, its header {want}; "
+                                  "escape a | in a cell as \\| (also in [[note\\|alias]] links and inline code)")
+                j += 1
+            i = j
+            continue
+        i += 1
+
+
 def walk_strings(obj):
     if isinstance(obj, str):
         yield obj
@@ -364,6 +390,7 @@ def main():
         for i, b in enumerate(bases):
             check_base(f, b, rep, label=f"base block {i + 1}")
         check_links(f, link_text, files, md_info, base_views, rep)
+        check_tables(f, texts[f], rep)
     for f, t in texts.items():
         if f.endswith(".canvas"):
             try:
