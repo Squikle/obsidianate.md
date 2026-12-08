@@ -49,6 +49,8 @@ Obsidian extends CommonMark and GitHub Flavored Markdown. This page covers only 
 
 Types: `note`, `abstract` (`summary`, `tldr`), `info`, `todo`, `tip` (`hint`, `important`), `success` (`check`, `done`), `question` (`faq`), `warning` (`caution`), `failure` (`fail`), `danger` (`error`), `bug`, `example`, `quote`. Add `-` after `]` to collapse by default or `+` to start expanded and foldable. Callouts nest with `> >`.
 
+A link or embed can target a whole callout (give it a block id on the line after it), not a line inside one. Keep text that other notes link line by line outside callouts.
+
 ## Properties
 
 Frontmatter is YAML between `---` lines at the very top of the file.

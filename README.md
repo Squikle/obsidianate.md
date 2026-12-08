@@ -10,6 +10,8 @@ An agent skill and a `/obsidianate` command that turn a project's Markdown docs 
 - **Checkbox states** for anything yes/no, so closed items drop out of views, totals and the graph by themselves.
 - An optional **Canvas** board and a CSS snippet that widens notes and tables.
 
+The structure is sized to the docs: a thing gets its own note, property, tag or base only when a reader's question needs it, and the graph hides views, logs and hubs so it shows how the content connects.
+
 The original docs are left untouched. The agent shows a plan and waits for approval before writing anything.
 
 ## Install

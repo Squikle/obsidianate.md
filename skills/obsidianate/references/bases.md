@@ -51,7 +51,7 @@ views:
 |---|---|
 | `if(cond, a, b)` | Icons, labels, sort ranks |
 | `file.inFolder("x")`, `file.hasTag("t")`, `file.hasProperty("p")` | Scope |
-| `file.hasLink(this.file)` | "Notes that link to this note" in an inline base |
+| `file.hasLink(this.file)` | "Notes that link to this note" in an embedded or inline base; links held only in properties count |
 | `list(p).contains(x)`, `.length`, `.join(", ")`, `.map(...)`, `.filter(...)` | List properties (`value` and `index` inside `map` and `filter`) |
 | `p.contains("x")`, `.lower()`, `.startsWith()`, `.isEmpty()` | Strings |
 | `date(p)`, `today()`, `now()`, `(date(due) - today()).days` | Dates. Subtracting dates gives a Duration; read `.days` before rounding |
@@ -234,6 +234,7 @@ If nothing edits at all, check that the column really is a note property and not
 - Each `formula.x` in `order`, `sort`, `groupBy` or `properties` needs a matching `formulas.x`; a missing one fails silently.
 - `displayName: ""` falls back to the raw name; it does not hide the header.
 - View names must be unique within a base, because embeds pick a view by name.
+- No anchors: PyYAML's `dump` writes a filter or `order` list shared by several views once as `&id001` and then `*id001`. It parses, but a reader editing the base sees `*id001` instead of the filter. Dump with a `SafeDumper` subclass whose `ignore_aliases` returns `True`, or write the text by hand.
 
 ## Credits
 

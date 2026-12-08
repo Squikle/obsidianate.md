@@ -12,7 +12,7 @@ python3 <skill dir>/scripts/check_vault.py <vault>
 |---|---|
 | Frontmatter | YAML errors, unquoted `[[links]]`, nested objects, bad tags, one key with mixed types across notes |
 | Links and embeds | Missing notes, missing headings and block ids, missing base views, ambiguous bare names, `#anchor` links |
-| Bases (files and inline blocks) | YAML errors, undefined `formula.x`, `properties` keys without a prefix, ignored sorts, kanban grouped by a formula, duplicate view names, `file.backlinks` |
+| Bases (files and inline blocks) | YAML errors, undefined `formula.x`, `properties` keys without a prefix, ignored sorts, kanban grouped by a formula, duplicate view names, `file.backlinks`, YAML anchors (`&id001`) |
 | Tables | Rows whose cell count differs from the header: an unescaped `\|` in a cell, inline code or `[[note\|alias]]` included |
 | Canvas | JSON errors, duplicate ids, edges to missing nodes, file nodes to missing files, literal `\n` |
 
@@ -67,4 +67,5 @@ List every unchecked item as unverified in the hand-over.
 | A kanban view's cards cannot be dragged | It groups by a formula, which makes it read-only; intended for a derived state, otherwise group by a note property |
 | A table row spills into extra columns | An unescaped `\|` in a cell, often a `[[note\|alias]]` link or inline code |
 | A lookup formula (`asFile().properties`) shows an old value | The linked note changed, not the row; reopen the base |
+| A base shows `*id001` where a filter or column list should be | It was dumped with YAML anchors; see [bases.md](bases.md#yaml-traps) |
 | A per-note view (`#This note`) shows no rows | The view's `contains(this)` compares a property the notes spell differently, or the base was opened on its own, where `this` is the base file |
