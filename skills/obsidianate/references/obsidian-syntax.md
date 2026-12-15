@@ -89,7 +89,21 @@ The type names are `text`, `multitext` (list), `number`, `checkbox`, `date`, `da
 - **Tasks:** `- [ ] open question`, `- [x] answered`. Obsidian search finds them with `task-todo:`, the CLI with `obsidian tasks todo`.
 - **Comments:** `%%hidden in reading view%%`, for notes to maintainers.
 - **Highlights:** `==text==`.
-- **Mermaid:** a ```` ```mermaid ```` block renders. Add `class NodeName internal-link;` to make a node a link.
+- **Mermaid:** a ```` ```mermaid ```` block renders. Add `class NodeName internal-link;` to make a node a link. A style that stays readable at a glance is in [Mermaid style](#mermaid-style).
+
+### Mermaid style
+
+Use one style for every diagram in a vault, so a legend explains them all and a reader learns it once.
+
+- **One `classDef` per node kind,** one colour per kind at low alpha (`fill:#3b82f633,stroke:#3b82f6`: the fill is the colour with `33` appended, the stroke is solid). Anything outside the project's control gets a dashed stroke (`stroke-dasharray:4 3`).
+- **One shape per kind:** person a stadium `([ ])`, external a hexagon `{{ }}`, actor (a role or a model) rounded `( )`, store a cylinder `[( )]`, step or code a box `[ ]`.
+- **A `subgraph` per boundary** (a team, a machine, a phase).
+- **Numbered edge labels per flow:** `|1 ask|`, `|2 route|` for the main flow; a letter prefix for each side flow (`L1`, `C1`), one letter per flow.
+- **Arrow means something:** solid `-->` a call or hand-over, dotted `-.->` a read or something async, thick `==>` an escalation.
+- **Close with** `class A,B,C internal-link`, listing only nodes whose text equals a note's name, so each one opens its note.
+- **Put the legend in one note** and embed it in a collapsed callout under each diagram: `> [!info]- Legend: colours and arrows` then `> ![[Diagram legend]]`.
+
+A copy-me template is `examples/orrin-bay-library/templates/Diagram template.md`; a finished diagram is `examples/orrin-bay-library/concepts/Opening flow.md`.
 - **Footnotes:** `text[^1]` with `[^1]: note`.
 
 ## Credits

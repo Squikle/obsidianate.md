@@ -9,6 +9,7 @@ An agent skill and a `/obsidianate` command that turn a project's Markdown docs 
 - **A hub note** written for people new to Obsidian: a short start-here, view notes named by their question, a graph colour key. Editor rules live in a separate note.
 - **Checkbox states** for anything yes/no, so closed items drop out of views, totals and the graph by themselves.
 - **Cheap for AI to read:** notes named by an id plus words, short, reached from a README router in two hops; state in properties, counts and "unblocks N" in live views, evidence in `raw/`, owner pages per person, a changelog, and an `AGENTS.md` for the vault. A small model finds a note without reading the vault. Plain Markdown that is not a vault note is left alone.
+- A **worked example vault** (`skills/obsidianate/examples/orrin-bay-library/`, a library opening a branch): every strength once, with a test an agent can run. Open its README.
 - An optional **Canvas** board and a CSS snippet that widens notes and tables.
 
 The structure is sized to the docs: a thing gets its own note, property, tag or base only when a reader's question needs it, and the graph hides views, logs and hubs so it shows how the content connects.

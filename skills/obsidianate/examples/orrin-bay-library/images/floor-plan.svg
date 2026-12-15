@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" width="600" height="380" font-family="sans-serif" font-size="14">
+  <title>Eastside ground floor, 142 square metres</title>
+  <desc>The reading room fills the left and back of the unit. The staff room and the store sit on the right. The front room along the bottom holds the entrance at its centre. Candidate A for the children's corner is at the front window, bottom left. Candidate B is in the back corner of the reading room, top left.</desc>
+  <rect x="20" y="20" width="560" height="340" fill="#ffffff" stroke="#333" stroke-width="3"/>
+  <rect x="20" y="20" width="380" height="240" fill="#eaf1f7" stroke="#333"/>
+  <text x="250" y="150" text-anchor="middle" fill="#345">Reading room</text>
+  <rect x="400" y="20" width="180" height="110" fill="#f5efe4" stroke="#333"/>
+  <text x="490" y="80" text-anchor="middle" fill="#543">Staff room</text>
+  <rect x="400" y="130" width="180" height="130" fill="#eeeeee" stroke="#333"/>
+  <text x="490" y="200" text-anchor="middle" fill="#444">Store</text>
+  <rect x="20" y="260" width="560" height="100" fill="#f7f7f7" stroke="#333"/>
+  <text x="400" y="310" text-anchor="middle" fill="#444">Front room and issue desk</text>
+  <rect x="260" y="354" width="80" height="12" fill="#ffffff" stroke="#333"/>
+  <text x="300" y="344" text-anchor="middle" fill="#222" font-size="12">Entrance</text>
+  <rect x="30" y="30" width="150" height="100" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="8 5"/>
+  <text x="105" y="85" text-anchor="middle" fill="#b45309" font-weight="bold">B: back corner</text>
+  <rect x="30" y="270" width="170" height="80" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="8 5"/>
+  <text x="115" y="315" text-anchor="middle" fill="#b45309" font-weight="bold">A: front window</text>
+</svg>

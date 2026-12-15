@@ -1,0 +1,20 @@
+{
+  "types": {
+    "id": "text",
+    "what": "text",
+    "owner": "text",
+    "send_to": "text",
+    "waits_on": "multitext",
+    "blocks": "multitext",
+    "done": "checkbox",
+    "outcome": "text",
+    "date": "date",
+    "kind": "text",
+    "author": "text",
+    "why": "text",
+    "notes": "multitext",
+    "raw": "text",
+    "role": "text",
+    "tags": "tags"
+  }
+}

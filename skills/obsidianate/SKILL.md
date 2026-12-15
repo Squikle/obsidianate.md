@@ -47,6 +47,7 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 - **One owner per relation.** The note that holds the per-pair context (why this item matters to that one) owns the link. The other side shows it through a shared base view. Details: [references/modeling.md](references/modeling.md#relations).
 - **Generated content is output.** A block or property that a script writes is edited through its inputs, then the script reruns. The hub note says which properties are derived.
 - **Evidence over memory.** Each property value traces to a line in the docs. When a value is an inference, say so in the plan.
+- **Worked example:** `examples/orrin-bay-library/`; open its README. Copy its shape, not its words.
 - **Cheap to read.** Every note is named by an id plus words, kept short, and reached from the README router in at most two hops. State lives in properties, lists and counts in live views, evidence in `raw/`, and one fact in one note. Details and the reasons: [references/design.md](references/design.md).
 - **Plain docs are valid.** A folder may mix vault notes and plain Markdown. Never flag, convert or add frontmatter to a plain doc unasked; the checker reports only what an emitted note or a note with an `id` breaks.
 - **Readers first.** The hub note and READMEs are for people new to Obsidian: plain words, a short "Start here", no property names or syntax. Rules for editors go in a separate note that the hub links to. Details: [references/modeling.md](references/modeling.md#hub-note).

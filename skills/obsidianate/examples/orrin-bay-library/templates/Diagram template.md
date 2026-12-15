@@ -1,0 +1,36 @@
+---
+tags: ["eastside/concept"]
+what: ""
+---
+# Name of the diagram
+
+*Figure: one line saying what the diagram shows and what the numbers mean.*
+
+```mermaid
+flowchart LR
+  classDef step fill:#3b82f633,stroke:#3b82f6
+  classDef actor fill:#f9731633,stroke:#f97316
+  classDef store fill:#22c55e33,stroke:#22c55e
+  classDef person fill:#a855f733,stroke:#a855f7
+  classDef external fill:#64748b33,stroke:#64748b,stroke-dasharray:4 3
+
+  P([a person]):::person
+  X{{someone outside}}:::external
+  S[(a store)]:::store
+
+  subgraph BOUNDARY["a boundary"]
+    A(an actor):::actor
+    B[a step]:::step
+  end
+
+  P -->|1 call| B
+  A -.->|2 read or later| S
+  B ==>|E1 escalation| X
+
+  class A,B internal-link
+```
+
+> [!info]- Legend: colours and arrows
+> ![[Diagram legend]]
+
+Copy this note into `concepts/`. A node's text must equal its note's name for `internal-link` to open it; list only nodes that have a note. Never edit the template in place.

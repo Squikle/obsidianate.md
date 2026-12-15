@@ -1,0 +1,126 @@
+filters:
+  and:
+    - or:
+        - file.inFolder("tasks")
+        - file.inFolder("decisions")
+    - or:
+        - file.hasTag("eastside/task")
+        - file.hasTag("eastside/decision")
+formulas:
+  kind: 'if(file.hasTag("eastside/decision"), "decision", "task")'
+  waiting_for: list(waits_on).filter(!value.asFile().properties.done)
+  status: 'if(done, "✔️ done", if(formula.waiting_for.length > 0, "⏳ waits", "▶️ can start"))'
+  blocker_owner: list(waits_on).filter(!value.asFile().properties.done).map(value.asFile().properties.owner)
+  reaches: if(done, 0, list(blocks).filter(!value.asFile().properties.done).length)
+  unblocks: if(done, 0, list(blocks).filter(!value.asFile().properties.done && list(value.asFile().properties.waits_on).filter(!value.asFile().properties.done).length == 1).length)
+properties:
+  formula.kind:
+    displayName: Kind
+  formula.status:
+    displayName: Status
+  formula.waiting_for:
+    displayName: Waits on (open)
+  formula.blocker_owner:
+    displayName: Blocker's owner
+  formula.reaches:
+    displayName: Waiting on it
+  formula.unblocks:
+    displayName: Unblocked when done
+  note.what:
+    displayName: What
+  note.owner:
+    displayName: Owner
+  note.send_to:
+    displayName: Send to
+  note.outcome:
+    displayName: Outcome
+  note.done:
+    displayName: Done
+views:
+  - type: table
+    name: What first
+    filters:
+      and:
+        - "!done"
+    order:
+      - formula.kind
+      - file.name
+      - what
+      - formula.unblocks
+      - formula.reaches
+      - owner
+      - formula.status
+    sort:
+      - property: formula.unblocks
+        direction: DESC
+      - property: formula.reaches
+        direction: DESC
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: This owner
+    filters:
+      and:
+        - owner == this
+        - "!done"
+    groupBy:
+      property: send_to
+      direction: ASC
+    order:
+      - formula.kind
+      - file.name
+      - what
+      - formula.status
+      - formula.waiting_for
+      - formula.blocker_owner
+    sort:
+      - property: file.name
+        direction: ASC
+    columnSize:
+      file.name: 300
+      note.what: 420
+  - type: table
+    name: Tasks
+    filters:
+      and:
+        - file.hasTag("eastside/task")
+    order:
+      - file.name
+      - what
+      - owner
+      - formula.status
+      - formula.waiting_for
+      - formula.blocker_owner
+      - done
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Decisions
+    filters:
+      and:
+        - file.hasTag("eastside/decision")
+    order:
+      - file.name
+      - what
+      - owner
+      - send_to
+      - done
+      - outcome
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Closed
+    filters:
+      and:
+        - done
+    order:
+      - formula.kind
+      - file.name
+      - what
+      - owner
+      - outcome
+    sort:
+      - property: file.name
+        direction: ASC

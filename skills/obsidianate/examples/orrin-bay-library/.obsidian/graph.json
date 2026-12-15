@@ -1,0 +1,15 @@
+{
+  "collapse-filter": true,
+  "search": "-path:bases -path:tools -path:templates -path:reports -path:raw -path:changelog -tag:#eastside/index -file:README -file:AGENTS -file:Glossary",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": true,
+  "showOrphans": false,
+  "colorGroups": [
+    { "query": "[done:true]", "color": { "a": 1, "rgb": 9807270 } },
+    { "query": "tag:#eastside/task", "color": { "a": 1, "rgb": 3900150 } },
+    { "query": "tag:#eastside/decision", "color": { "a": 1, "rgb": 16096779 } },
+    { "query": "tag:#eastside/person", "color": { "a": 1, "rgb": 2278750 } },
+    { "query": "tag:#eastside/measurement", "color": { "a": 1, "rgb": 9133302 } }
+  ]
+}

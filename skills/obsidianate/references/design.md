@@ -84,8 +84,8 @@ Rules, most important first. Each says what to do and what it saves.
 ## 11. Attachments and visuals, with a text line
 
 - Keep files in `attachments/` (documents) and `images/` (pictures), or in an `images/` folder beside the notes that use them. Name each one by what it shows. Embed with a width: `![[name.png|400]]`.
-- Prefer a visual where structure carries the point: a Mermaid diagram for a flow or a dependency, a Canvas for a spatial grouping, a screenshot for a screen, status icons and graph colours for state. A visual often says in one glance what takes a page.
-- **Every visual has a one-line text caption** in the note (what it shows, the date or version). A model reads text cheaply and images expensively, so the caption is what it uses.
+- **Prefer a diagram or a table to long prose.** A Mermaid diagram for a flow or a dependency, a table for options or comparisons, a Canvas for a spatial grouping, a screenshot for a screen, status icons and graph colours for state: each says in one glance what takes a page. Use one Mermaid style across the vault, with a shared legend ([Mermaid style](obsidian-syntax.md#mermaid-style)).
+- **Every diagram or image has a one-line caption** in the note (what it shows, the date or version). A model reads text cheaply and images expensively, so the caption is what it uses.
 - **Saves:** people get the picture, the model gets the caption, and neither pays for the other.
 
 ## 12. A changelog, people and templates

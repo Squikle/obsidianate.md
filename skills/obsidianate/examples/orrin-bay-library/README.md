@@ -1,0 +1,56 @@
+---
+tags: ["eastside/reference"]
+what: "start here: the router to every question this vault answers, and the five test questions"
+---
+# Orrin Bay Library: the Eastside branch (start here)
+
+An invented vault: the town library opening its second branch on Mill Lane, on 2027-03-06. It is the worked example for the obsidianate skill: copy its shape, not its words. Mira Thorne keeps it.
+
+## Where things are
+
+| I want to know | Open |
+|---|---|
+| What to close first | The table under "What first" below |
+| What is on one person, and who gets each item next | [[Mira Thorne]], [[Joss Alder]] or [[Tamsin Vale]] |
+| Every task, with what it waits on | [[All tasks]] |
+| What was decided, and which options were turned down | [[All decisions]] |
+| Why the branch is closed on Mondays | [[D-01 Open six days and close on Mondays]] |
+| The raw numbers behind a decision | [[M-01 Footfall by day at the main branch]], then its raw file |
+| Where the rooms and the children's corner candidates are | [[Floor plan]] |
+| How the shelving, labels and books reach the shelves, and who escalates | [[Opening flow]] (a diagram; its legend is [[Diagram legend]]) |
+| What changed in the vault lately | [[All changes]] |
+| A copy to send to someone without Obsidian | [reports/Status.md](reports/Status.md) |
+| What a word means | [[Glossary]] |
+| How to edit the vault, and the rules for agents | [[How to edit this vault]], [[AGENTS]] |
+
+## What first
+
+![[Work.base#What first]]
+
+## Test the vault
+
+A small model should answer each question from this page and at most two more notes. A model reads files as text, so a live view is only a line to it; the plain copy in `reports/` and the names in the folders carry the answer.
+
+| Question | A model reads | A person opens | Notes opened |
+|---|---|---|---|
+| What should we close first? | [reports/Status.md](reports/Status.md), first row | "What first" above | 1 |
+| What is on Joss, and who gets each item next? | `reports/Status.md`, rows whose Owner is Joss Alder | [[Joss Alder]] | 1 |
+| Why is Eastside closed on Mondays, and what was turned down? | [[D-01 Open six days and close on Mondays]], then [[M-01 Footfall by day at the main branch]] for the numbers | the same | 2 |
+| What holds up moving the first books, and who owns each blocker? | `reports/Status.md`, the row of [[T-05 Move the first books from the main branch\|T-05]] | [[T-05 Move the first books from the main branch]] | 1 |
+| What changed lately? | the file names in `changelog/` (date, then title), then the newest note | [[All changes]] | 1 |
+
+## What to copy from this vault
+
+| Strength | Look at |
+|---|---|
+| Router, index per folder, reading order | this page, [[All tasks]], [[All decisions]], [[All changes]] |
+| An id plus words in every name; every id is a link | `tasks/`, `decisions/` |
+| State in properties, a `what` line, an `Agent rule` line | [[T-03 Fit the shelving in the reading room]], [[D-03 Fines at Eastside]] |
+| One note per owner, grouped by who acts next | [[Joss Alder]], the `This owner` view in `bases/Work.base` |
+| Live status, waits on, unblocks N, blocker's owner | `bases/Work.base` |
+| Decisions with the options not taken | [[D-01 Open six days and close on Mondays]] |
+| Raw archive with a short summary beside it | [[M-01 Footfall by day at the main branch]] |
+| A diagram as SVG text, with a caption | [[Floor plan]] |
+| A Mermaid flow in one style, a shared legend, a copy-me template | [[Opening flow]], [[Diagram legend]], `templates/Diagram template.md` |
+| Attachments, a changelog, templates, people | `attachments/`, `changelog/`, `templates/`, `people/` |
+| Generated structure and a plain-Markdown copy | `tools/derive.py`, `reports/Status.md` |

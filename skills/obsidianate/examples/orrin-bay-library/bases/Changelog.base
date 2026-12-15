@@ -1,0 +1,25 @@
+filters:
+  and:
+    - file.inFolder("changelog")
+    - file.hasTag("eastside/changelog")
+properties:
+  note.date:
+    displayName: Date
+  note.kind:
+    displayName: Kind
+  note.author:
+    displayName: Author
+  note.why:
+    displayName: Why
+views:
+  - type: table
+    name: Newest first
+    order:
+      - date
+      - file.name
+      - kind
+      - author
+      - why
+    sort:
+      - property: date
+        direction: DESC
