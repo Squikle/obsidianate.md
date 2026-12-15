@@ -16,9 +16,9 @@ Rules, most important first. Each says what to do and what it saves.
 
 ## 2. Name each note by an id plus words
 
-- Pattern: `<ID> <words that say what it says>.md`, for example `GAP-02 Search lacks a has-a-plan option.md` or `2026-03-04 Move billing to queues.md`. The id is stable and short; the words are the summary a model reads from a directory listing.
+- Pattern: `<ID> <words that say what it says>.md`, for example `GAP-02 Export drops the time zone.md` or `2026-03-04 Move billing to queues.md`. The id is stable and short; the words are the summary a model reads from a directory listing.
 - One id prefix per note kind (`GAP-`, `BUG-`, `DEC-`, `T-`), numbers never reused, the id also in an `id` property. Folder = kind: `gaps/`, `bugs/`, `decisions/`.
-- An id in running text is a link (`[[GAP-02 Search lacks a has-a-plan option|GAP-02]]`), never plain text: a plain id cannot be followed or counted. A foreign tracker key goes in a `jira`-style property as a bare key.
+- An id in running text is a link (`[[GAP-02 Export drops the time zone|GAP-02]]`), never plain text: a plain id cannot be followed or counted. A foreign tracker key goes in a `jira`-style property as a bare key.
 - Notes that have no id (concepts, people, services) take their plain subject name: `Billing.md`. Never `notes2.md`, `final.md` or a date alone.
 - **Saves:** `ls` or one file-name grep answers "which note is it", and a question mentioning `GAP-02` maps to a file without reading anything.
 
