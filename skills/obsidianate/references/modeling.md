@@ -17,6 +17,7 @@ How to turn a set of docs into entity notes, properties, relations and views. Th
   git config filter.obsidian-graph.clean "python3 .gitfilters/obsidian-graph.py"   # once per clone; say so in the README
   ```
 - Keep the vault root short: the hub note and a README. Generated reports go to `reports/`, superseded files to `archive/`, a glossary to `reference/`. Moving a file keeps wikilinks working (they resolve by name), but plain-text path citations and generated relative links (`../raw/x.txt`) must be updated.
+- One folder per note kind, an index in each, raw evidence in `raw/`, pictures in `images/`, per-change notes in `changelog/`: the layout and the reasons are in [design.md](design.md).
 
 ## Finding entities
 
@@ -51,6 +52,9 @@ When the entity already is a file (an ADR, say), adding properties to that file 
 - **Body lines that restate properties** (a "Size: 3 days" line under a `size` property) are written by the generator
   from the property, or dropped. Hand-kept copies drift: one vault had 25 stale ones within a week.
 - **Free text:** keep it short (one line, such as `main_gap`). Longer prose belongs in the docs and gets embedded.
+- **`what`:** every entity has a one-line `what` property saying what the note is. A table with a `what` column lets a reader or a model choose a note without opening any.
+- **`owner` holds one link.** Bases groups a list property as one combined group, so two owners make one odd group, not two. A thing with two next actors becomes two notes joined by a wait.
+- **`id`:** a note kind that people cite (gap, bug, decision) has an `id` property equal to the file name's prefix, one prefix per kind, numbers never reused. See [design.md](design.md#2-name-each-note-by-an-id-plus-words).
 
 ## Relations
 
@@ -94,7 +98,9 @@ jira:
 - Runbook: [[runbook#Billing]]
 ```
 
-- **H1** equals the file name.
+- **File name** is an id plus words for a cited kind (`GAP-02 Search lacks a has-a-plan option`), the plain subject for the rest (`Billing`). **H1** equals the file name.
+- **Size:** a kind has a prose-line budget (frontmatter, tables, code and embeds don't count), stated in the editors' note; evidence beyond it goes to `raw/`. See [design.md](design.md#3-short-notes-one-fact-in-one-place).
+- **Agent rule:** a decision-style note may open, under the H1, with one line `Agent rule: <what a reader must do or never do>`. It is the only line a model needs.
 - **The verdict callout** comes first. Its type tracks the state: `success` (fine), `warning` (needs work), `danger` (blocked or broken), `info` (neutral). The title carries the 2–3 key properties so the note reads well without the properties panel.
 - **Details** embeds the source section. When an entity's text lives in several docs, embed one section per doc under its own sub-heading.
 - **Related** links the other entities and the other sections that mention this one, apart from those a relation view already lists.
@@ -119,6 +125,8 @@ The hub is the vault's start page, read by people opening Obsidian for the first
      checkbox the generator sets on anything that blocks), rather than every open item of a type.
 7. A "Get the latest version" line for git-backed vaults: Settings → Community plugins → Turn on → Browse, search Git, Install, Enable.
 
+Make the hub, or a `README`, a **router**: a table `I want to know | Open`, one row per question a reader asks, each linking the one note, folder index or view that answers it. A reader or a small model gets from the first page to any note in two hops. Keep a one-line "Words used here" instead of a glossary tour; the glossary note is a link.
+
 Everything for editors (how the generator works, which properties are derived, which note owns which relation, the folder table) goes in a separate note such as `reference/How to edit this vault.md`. The hub links to it in one line.
 
 A base embed (`![[X.base#View]]`) runs that view inside the note, and `this` is the embedding note. A view that filters on `this` therefore gives each note its own rows from one shared file. Use that in place of copying an inline ```` ```base ```` block into every note.
@@ -129,13 +137,13 @@ A base embed (`![[X.base#View]]`) runs that view inside the note, and `this` is 
 |---|---|---|
 | What is the overall picture? | Table grouped by the main enum | `groupBy` + `groupOrder`, `summaries: {file.name: Filled}` for counts |
 | What is blocked or at risk? | Filtered table | View-level `filters` on the enum |
-| Who owns what? | Table grouped by owner | `groupBy: owners`. Whether a list property groups per item or per whole list is unverified; check the render. For a strict per-owner list, use the inline base in each owner note |
+| Who owns what? | Table grouped by a single-valued `owner` | A list property groups as one combined group, so use one `owner` link per note. Each owner's note embeds a shared `This owner` view filtered by `owner == this` |
 | What is the state of the work? | Kanban | `groupBy` a **note** property such as `status`, `groupOrder` lists every column. Dragging edits the property |
 | Browse visually | Cards | A few short properties |
 | Everything | Wide table | Every property; good for bulk editing |
 | What belongs to this team or component? | Shared view embedded in each note | `list(owners).contains(this)` or `file.hasLink(this.file)` filter |
-
-| What should we act on first? | Priority table | Numeric formulas such as `list(services).length`, sorted DESC; counts across notes (items only this one holds) as live `asFile()` formulas |
+| What should we act on first? | Priority table | Numeric formulas such as `list(services).length`, sorted DESC; counts across notes (items only this one holds) as live `asFile()` formulas. Show "unblocks N" and "reaches N" ([bases.md](bases.md#patterns)) |
+| What changed lately? | Changelog table | One append-only note per change; the view sorts by `date` DESC |
 
 Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4–7 views per base. Name views by the question they answer, because embeds pick a view by its exact name.
 
@@ -146,7 +154,7 @@ Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4�
 - **Canvas:** a board with one group per enum value and file cards coloured by state. Worth it when the spatial grouping says something that a table doesn't. See [canvas.md](canvas.md).
 - **Width snippet:** [`assets/wide-notes.css`](../assets/wide-notes.css) widens notes and tables. Wide tables are common in converted docs.
 - **Graph view:** `.obsidian/graph.json` holds a `search` filter in search syntax (`path:x`, `tag:#a/b`, `[key:value]`, `-`, `OR`, parentheses). Wrap an `OR` list before excluding: `(path:a OR path:b) -path:bases`. With "Existing files only" off, `.base` files can show as loose nodes; exclude their folder, or add it to Settings → Files and links → Excluded files, which also hides it from search. Centre it on the main entity type and add a folder only when its notes link mainly to that type. Leave out hubs, reports, glossaries and shared-mechanism notes, which link to everything and pull the graph into one knot. Before adding a folder, count its links to notes other than the main type; those make the web. Colour groups apply the first matching query, so list `["status":"a"]` per value and then `["status":]` as a catch-all, and put a state group (`path:risks [accepted:true]`) above its type group. Pick colours for the other types that differ clearly from the state colours.
-- **Raw evidence:** tab-separated or fixed-width output reads better as Markdown tables. Generate the tables from the file rather than pasting them: put cells containing `<`, `{`, `[`, `*` or `|` in backticks, escape `|`, right-align numeric columns, fold tables over about 30 rows into a collapsed callout, and keep JSON and logs as fenced text. Check that every token of the file appears in the table, in order.
+- **Raw evidence:** keep verbatim output, logs and exports in `raw/`, and link a 40-line summary note to a heading in the raw file ([design.md](design.md#10-raw-evidence-in-an-archive-summaries-in-the-notes)). Tab-separated or fixed-width output reads better as Markdown tables. Generate the tables from the file rather than pasting them: put cells containing `<`, `{`, `[`, `*` or `|` in backticks, escape `|`, right-align numeric columns, fold tables over about 30 rows into a collapsed callout, and keep JSON and logs as fenced text. Check that every token of the file appears in the table, in order.
 - **A long source doc cited by line number:** keep it verbatim, because other files cite its lines. Generate one note per section from its line range (store the range as a property), and turn bold lead-ins (`- **Metric:** …`) into headings so links can target `#Metric`. Replace each line citation with a heading link by finding the cited phrase in the section.
 - **Two reports:** a generator can write a full portable report and a brief one for non-technical readers (verdicts, open items and decisions only). Links in the brief to what it leaves out point to the full report's anchors (`REPORT.md#slug`), so one set of notes feeds both.
 - **Task checkboxes** in owner notes for open questions (`- [ ] …`). Obsidian's task search and the CLI's `tasks` command find them.

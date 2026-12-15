@@ -8,6 +8,7 @@ An agent skill and a `/obsidianate` command that turn a project's Markdown docs 
 - **Relation views**: each relation is stored on one note, and the other side shows it through a shared base view, so one edit updates both.
 - **A hub note** written for people new to Obsidian: a short start-here, view notes named by their question, a graph colour key. Editor rules live in a separate note.
 - **Checkbox states** for anything yes/no, so closed items drop out of views, totals and the graph by themselves.
+- **Cheap for AI to read:** notes named by an id plus words, short, reached from a README router in two hops; state in properties, counts and "unblocks N" in live views, evidence in `raw/`, owner pages per person, a changelog, and an `AGENTS.md` for the vault. A small model finds a note without reading the vault. Plain Markdown that is not a vault note is left alone.
 - An optional **Canvas** board and a CSS snippet that widens notes and tables.
 
 The original docs are left untouched. The agent shows a plan and waits for approval before writing anything.
@@ -83,9 +84,9 @@ commands/obsidianate.md              the slash command
 skills/index.json                    HTTP skill catalog for OpenCode
 skills/obsidianate/
   SKILL.md                           workflow and rules
-  references/                        modeling, Obsidian syntax, Bases, Canvas, spec format, verification
+  references/                        modeling, AI-reader design, Obsidian syntax, Bases, Canvas, spec format, verification
   scripts/emit_notes.py              writes notes from a JSON spec; never overwrites files it didn't write
-  scripts/check_vault.py             static checks for properties, links, embeds, Bases and Canvas
+  scripts/check_vault.py             static checks for properties, links, embeds, Bases, Canvas and ids
   assets/wide-notes.css              width snippet
 ```
 

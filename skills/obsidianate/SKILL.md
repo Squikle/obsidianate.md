@@ -1,6 +1,6 @@
 ---
 name: obsidianate
-description: Turns a project's Markdown docs into an Obsidian-native vault (notes with properties, wikilinks, section embeds, callouts, Bases table/kanban/cards views, Canvas), or extends or fixes one. Use to make docs Obsidian-native, build an Obsidian database or Base from docs, or repair a vault's views, links or embeds.
+description: Turns a project's Markdown docs into an Obsidian-native vault (notes with properties, wikilinks, section embeds, callouts, Bases table/kanban/cards views, Canvas), or extends or fixes one. Use to make docs Obsidian-native, build an Obsidian database or Base from docs, or repair a vault's views, links or embeds. Also designs vaults that are cheap for AI to read (short named notes, a router, live views).
 license: MIT
 ---
 
@@ -12,6 +12,8 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 - **Entity notes** hold the data as **properties** (YAML frontmatter), one note per recurring thing in the docs.
 - **Bases** are saved **queries** over those properties. They store no data; editing a property updates every view.
 
+**The design goal is efficiency for AI readers:** a small model (Haiku-class) finds the right note in 1–2 hops and reads a few hundred lines, not the vault. The rules are in [references/design.md](references/design.md); read it before you model, and apply it to every vault you build or grow.
+
 ## Branch on the request
 
 - **No request** (bare `/obsidianate`, or "convert this project's docs"): run the workflow below.
@@ -19,20 +21,20 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 
 ## Workflow
 
-1. **Survey, read-only.** List the docs: `git ls-files '*.md' '*.mdx' '*.markdown'`, or `find` without `node_modules`, `vendor`, build output and dot-directories. Read each doc's headings and tables, not only its name. Record: an existing `.obsidian/` (that folder's parent is the vault root), existing frontmatter, the link style (wikilinks, relative `[x](y.md)`, `#anchor`), and files that share a name. **Done when** every doc has a role: hub (where a reader starts), reference, decision record, how-to, log or raw evidence.
+1. **Survey, read-only.** List the docs: `git ls-files '*.md' '*.mdx' '*.markdown'`, or `find` without `node_modules`, `vendor`, build output and dot-directories. Read each doc's headings and tables, not only its name. Record: an existing `.obsidian/` (that folder's parent is the vault root), existing frontmatter, the link style (wikilinks, relative `[x](y.md)`, `#anchor`), and files that share a name. **Done when** every doc has a role: hub (where a reader starts), reference, decision record, how-to, log or raw evidence. Plain Markdown that stays plain is a valid result: leave it alone and say nothing about it.
 
-2. **Model.** Read [references/modeling.md](references/modeling.md). Find the **entities**: things that recur at least 3 times with the same attributes. For each entity type, pick a folder, a tag, the properties with their allowed values (a yes/no state is a checkbox), the relations with the side that owns each, and the source section each note embeds. Derive the views from the questions a reader asks. **Done when** every property feeds a view (group, filter, sort, kanban column or shown column) or a relation, and every view answers a named question.
+2. **Model.** Read [references/modeling.md](references/modeling.md). Find the **entities**: things that recur at least 3 times with the same attributes. For each entity type, pick a folder, a tag, the properties with their allowed values (a yes/no state is a checkbox), the relations with the side that owns each, and the source section each note embeds. Derive the views from the questions a reader asks. Give each entity kind an id prefix, a folder with an index, a `what` line and a size budget ([references/design.md](references/design.md)). **Done when** every property feeds a view (group, filter, sort, kanban column or shown column) or a relation, and every view answers a named question.
 
-3. **Plan gate.** Show the plan as one table: vault root, entity types with counts, properties and their allowed values, views per base, the hub note, extras (canvas, width snippet), and every file to create or touch. Ask the user to approve it, with the question tool if there is one. Skip the gate only when the request says to proceed without asking.
+3. **Plan gate.** Show the plan as one table: vault root, entity types with counts, properties and their allowed values, views per base, the hub note and README router, the vault's `AGENTS.md`, extras (canvas, width snippet), and every file to create or touch. Ask the user to approve it, with the question tool if there is one. Skip the gate only when the request says to proceed without asking.
 
 4. **Collect.** Write all output into `<vault>/.obsidianate/spec.json` (format: [references/spec-format.md](references/spec-format.md)): entity notes, `.base` files, the hub note, `.obsidian/types.json`, the snippet. Copy values verbatim from the docs, and give each entity its `source` (`path#Heading`). Leave a property empty when the docs don't state it. Syntax: [references/obsidian-syntax.md](references/obsidian-syntax.md), [references/bases.md](references/bases.md), [references/canvas.md](references/canvas.md). Width snippet: [assets/wide-notes.css](assets/wide-notes.css).
 
 5. **Emit.** Run `python3 <skill dir>/scripts/emit_notes.py <vault> <vault>/.obsidianate/spec.json`. It quotes YAML safely, merges JSON config into existing files and records what it wrote. It skips files it did not write and files edited since its last run. Show every `SKIP` line to the user; pass `--force` only with their yes.
 
-6. **Verify.** Run `python3 <skill dir>/scripts/check_vault.py <vault>`; fix and re-emit until it reports `errors: 0`. Then check the rendering as described in [references/verify.md](references/verify.md). **Done when** the checker reports 0 errors and every base view and embed is either seen rendered or named as unverified.
+6. **Verify.** Run `python3 <skill dir>/scripts/check_vault.py <vault>`; fix and re-emit until it reports `errors: 0`. Then check the rendering as described in [references/verify.md](references/verify.md). Run the navigation test ([references/verify.md](references/verify.md#navigation-test)). **Done when** the checker reports 0 errors, every base view and embed is either seen rendered or named as unverified, and the navigation test is passed, failed or named as not run.
 
 7. **Hand over.** Tell the user:
-   - **Start:** the hub note.
+   - **Start:** the hub note, and `AGENTS.md` for agents.
    - **Edit data:** in note properties, and each relation in the note that owns it. Formula columns are read-only, and dragging a kanban card changes its note's property.
    - **Regenerate:** edit `spec.json`, then rerun step 5.
    - **Unverified:** the features nobody has seen render yet.
@@ -45,6 +47,8 @@ Build an Obsidian layer over a project's existing docs. Three parts, each with o
 - **One owner per relation.** The note that holds the per-pair context (why this item matters to that one) owns the link. The other side shows it through a shared base view. Details: [references/modeling.md](references/modeling.md#relations).
 - **Generated content is output.** A block or property that a script writes is edited through its inputs, then the script reruns. The hub note says which properties are derived.
 - **Evidence over memory.** Each property value traces to a line in the docs. When a value is an inference, say so in the plan.
+- **Cheap to read.** Every note is named by an id plus words, kept short, and reached from the README router in at most two hops. State lives in properties, lists and counts in live views, evidence in `raw/`, and one fact in one note. Details and the reasons: [references/design.md](references/design.md).
+- **Plain docs are valid.** A folder may mix vault notes and plain Markdown. Never flag, convert or add frontmatter to a plain doc unasked; the checker reports only what an emitted note or a note with an `id` breaks.
 - **Readers first.** The hub note and READMEs are for people new to Obsidian: plain words, a short "Start here", no property names or syntax. Rules for editors go in a separate note that the hub links to. Details: [references/modeling.md](references/modeling.md#hub-note).
 - **Leave the user's app state alone.** Run `git status` before writing; a file the user changed and has not committed is theirs, so merge into it or stop and ask. Obsidian writes `.obsidian/*.json` and open `.base` files from memory, so an edit made while the app has them open is overwritten. Never ask the user to `git checkout` a config file to get your version; that discards their settings.
 - **Closed vocabularies.** Enum properties use a small closed set of values, written identically in every note, because Bases groups and filters by exact text. The generator warns on a value outside the set and on a property missing its partner (a `gates` list without `gate_kind`).

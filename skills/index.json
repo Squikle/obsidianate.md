@@ -2,10 +2,11 @@
   "skills": [
     {
       "name": "obsidianate",
-      "version": "4",
+      "version": "5",
       "files": [
         "SKILL.md",
         "references/modeling.md",
+        "references/design.md",
         "references/spec-format.md",
         "references/obsidian-syntax.md",
         "references/bases.md",

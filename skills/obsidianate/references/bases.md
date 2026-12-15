@@ -125,6 +125,36 @@ views:
         direction: DESC
 ```
 
+**Unblocks N, and reaches N.** Two numbers rank what to close first, and they differ. *Reaches* counts every item that waits on this one; *unblocks* counts only those whose last open wait is this one, so closing it frees them. Name the columns in the reader's words, sort by unblocks, then reaches, descending, and say in the view note how each is counted. `unblocks` is the idea of `frees` below, counted over `blocks`; `reaches` is the plain length:
+
+```yaml
+formulas:
+  reaches: 'if(!done, list(blocks).length, 0)'
+  unblocks: 'if(!done, list(blocks).filter(list(value.asFile().properties.blocked_by).filter(!value.asFile().properties.done).length == 1).length, 0)'
+properties:
+  formula.unblocks:
+    displayName: "Unblocked when done"
+  formula.reaches:
+    displayName: "Waiting on it"
+```
+
+`blocks` is the owner's list of blocked items; `blocked_by` is the generator-written reverse list on each blocked item (structure, not state).
+
+**One note per person or team, one shared view.** `owner` holds one link. The view `This owner` filters `owner == this` and hides closed items; each person's or team's note embeds it, so their page is their open work and no one maintains it:
+
+```yaml
+views:
+  - type: table
+    name: "This owner"
+    filters:
+      and:
+        - owner == this
+        - "!done"
+    order: [file.name, what, formula.status, formula.waiting_for, asked]
+```
+
+The owner notes share one shape (`owner_name`, `short`, the embed), so a new owner is a copy of one.
+
 **Counts that read other notes stay live.** `link.asFile().properties` returns the linked note's properties, typed the same way as the row's own (link strings become links, so `.asFile()` chains). Filters nest: the inner `value` shadows the outer one, and the receiver of the inner `filter` is evaluated with the outer `value`. Services that wait on this decision alone:
 
 ```yaml

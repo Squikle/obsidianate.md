@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas.
+"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids.
 
 Usage:
   python3 check_vault.py VAULT [--all-errors]
@@ -220,6 +220,35 @@ def check_tables(path, text, rep):
         i += 1
 
 
+def check_ids(ids, parsed, rep):
+    """Notes that carry an `id` property: unique, the file name starts with it, and prose links it.
+
+    Only notes with an `id` are checked, and plain mentions only in notes that have frontmatter,
+    so plain docs are never flagged.
+    """
+    for note_id, paths in sorted(ids.items()):
+        if len(paths) > 1:
+            rep.add(paths[0], f"id '{note_id}' is used by {len(paths)} notes: {', '.join(paths)}", "warn")
+        for path in paths:
+            name = os.path.splitext(os.path.basename(path))[0]
+            if not name.startswith(note_id):
+                rep.add(path, f"file name should start with its id '{note_id}'", "warn")
+    if not ids:
+        return
+    pattern = re.compile(r"(?<![\w-])(" + "|".join(re.escape(i) for i in sorted(ids, key=len, reverse=True)) + r")(?![\w-])")
+    for path, (fm, _, _, _, prose) in parsed.items():
+        if fm is None:
+            continue  # a plain doc has no frontmatter: never flagged
+        for line in prose.split("\n"):
+            if line.lstrip().startswith("#"):
+                continue
+            bare = MDLINK_RE.sub("", WIKILINK_RE.sub("", line))
+            for m in pattern.finditer(bare):
+                if path not in ids.get(m.group(1), []):
+                    rep.add(path, f"id '{m.group(1)}' is plain text; link it: [[...|{m.group(1)}]]", "warn")
+                    break
+
+
 def walk_strings(obj):
     if isinstance(obj, str):
         yield obj
@@ -231,7 +260,7 @@ def walk_strings(obj):
             yield from walk_strings(v)
 
 
-def check_frontmatter(path, fm, rep, prop_types):
+def check_frontmatter(path, fm, rep, prop_types, ids=None):
     for i, line in enumerate(fm.split("\n"), start=2):
         if re.match(r"^\s*(-\s+|[\w-]+:\s+)\[\[", line):
             rep.add(path, f"frontmatter line {i}: unquoted wikilink is read as a nested list; quote it: \"[[...]]\"")
@@ -250,6 +279,9 @@ def check_frontmatter(path, fm, rep, prop_types):
             rep.add(path, f"property '{key}' is a nested object; Obsidian cannot show or query it", "warn")
         if kind != "empty":
             prop_types.setdefault(key, {}).setdefault(kind, path)
+    note_id = data.get("id")
+    if ids is not None and isinstance(note_id, (str, int)) and str(note_id).strip():
+        ids.setdefault(str(note_id).strip(), []).append(path)
     for tag in (data.get("tags") or []) if isinstance(data.get("tags"), list) else []:
         t = str(tag)
         if " " in t or t.startswith("#") or t.replace("/", "").isdigit():
@@ -368,7 +400,7 @@ def main():
     rep = Report(owned, args.all_errors)
 
     files = sorted(walk(vault))
-    texts, md_info, base_views, prop_types = {}, {}, {}, {}
+    texts, md_info, base_views, prop_types, ids = {}, {}, {}, {}, {}
     for f in files:
         if f.endswith((".md", ".base", ".canvas")):
             with open(os.path.join(vault, f), encoding="utf-8", errors="replace") as fh:
@@ -386,7 +418,7 @@ def main():
     for f, (fm, _, _, bases, prose) in parsed.items():
         link_text = prose
         if fm is not None:
-            link_text += "\n" + check_frontmatter(f, fm, rep, prop_types)
+            link_text += "\n" + check_frontmatter(f, fm, rep, prop_types, ids)
         for i, b in enumerate(bases):
             check_base(f, b, rep, label=f"base block {i + 1}")
         check_links(f, link_text, files, md_info, base_views, rep)
@@ -399,6 +431,8 @@ def main():
                         check_links(f, n.get("text", ""), files, md_info, base_views, rep)
             except json.JSONDecodeError:
                 pass
+
+    check_ids(ids, parsed, rep)
 
     for key, kinds in sorted(prop_types.items()):
         if len(kinds) > 1:

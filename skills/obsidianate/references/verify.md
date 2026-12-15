@@ -14,6 +14,7 @@ python3 <skill dir>/scripts/check_vault.py <vault>
 | Links and embeds | Missing notes, missing headings and block ids, missing base views, ambiguous bare names, `#anchor` links |
 | Bases (files and inline blocks) | YAML errors, undefined `formula.x`, `properties` keys without a prefix, ignored sorts, kanban grouped by a formula, duplicate view names, `file.backlinks` |
 | Tables | Rows whose cell count differs from the header: an unescaped `\|` in a cell, inline code or `[[note\|alias]]` included |
+| Ids | Notes with an `id` property only: duplicate ids, a file name that does not start with its id, an id written as plain text instead of a link (`WARN`) |
 | Canvas | JSON errors, duplicate ids, edges to missing nodes, file nodes to missing files, literal `\n` |
 
 - Problems in files that the emitter wrote are `ERROR`s; problems in pre-existing docs are `WARN`s. Use `--all-errors` to treat everything as an error.
@@ -45,6 +46,17 @@ Ask the user to open the hub note and report what they see, with a short checkli
 - The width snippet is on: Settings → Appearance → CSS snippets → reload, then enable `wide-notes`. "Readable line length" must stay on for the width to apply.
 
 List every unchecked item as unverified in the hand-over.
+
+## Navigation test
+
+A vault is only efficient if a small model finds things in it. After the static and render checks:
+
+1. Write five questions a real reader asks: a status, a decision and its reason, an owner's open work, a number with its source, "what changed lately".
+2. Give each to a small model (Haiku-class) with only the vault and its `AGENTS.md`. When no small model is available, trace the path by hand.
+3. Record the notes it opened. **Pass:** the answer came from the README router and at most two more notes, with the right note cited. **Fail:** it listed folders, grepped, or opened a long note to find out whether it was the right one.
+4. Fix each failure at its cause: a router row, a missing `what` line, an index per folder, an alias for the reader's word, a note over its size budget. Rerun the failed question.
+
+Report the test in the hand-over as passed, failed or not run. See [design.md](design.md).
 
 ## Common render failures
 
