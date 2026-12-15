@@ -29,6 +29,7 @@ MDLINK_RE = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 BLOCK_RE = re.compile(r"(?:^|\s)\^([A-Za-z0-9-]+)\s*$")
 FORMULA_REF_RE = re.compile(r"formula\.([A-Za-z_][A-Za-z0-9_]*)")
+YAML_ANCHOR_RE = re.compile(r"^\s*(?:-\s+)*(?:[^\s'\"#&*][^:#\n]*:\s+)?[&*][A-Za-z0-9_][\w-]*(?:\s|$)", re.M)
 
 
 class Report:
@@ -309,6 +310,8 @@ def check_base(path, text, rep, label=""):
             rep.add(path, f"{where}properties key '{key}' needs a note./formula./file. prefix or displayName is ignored")
     if "file.backlinks" in text:
         rep.add(path, f"{where}file.backlinks is slow and does not refresh; reverse the lookup with file.links or file.hasLink(this.file)", "warn")
+    if YAML_ANCHOR_RE.search(text):
+        rep.add(path, f"{where}YAML anchor or alias (&id001/*id001): readers see the alias, not the value; dump without aliases", "warn")
     custom = set((data.get("summaries") or {}).keys())
     views = data.get("views")
     if not isinstance(views, list) or not views:

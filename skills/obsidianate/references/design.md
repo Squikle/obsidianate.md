@@ -2,13 +2,15 @@
 
 A vault is good when a small model (Haiku-class) answers a question from it by reading a few hundred lines, not the vault. Every rule below serves that: find the right note in 1–2 hops, read only that note, trust what it says. People gain from the same rules, because short, named, linked notes are what they want too.
 
+Size comes first: a vault is only as big as its docs need ([How much structure](modeling.md#how-much-structure)). Every extra note is one more hop and one more thing to keep true, so promote a section to a note only when it earns its file. The rules below apply to the notes, folders and views you do create.
+
 Rules, most important first. Each says what to do and what it saves.
 
 ## 1. A reading order, and every note within 2 hops
 
 - **Entry file:** `AGENTS.md` at the vault root (agent rules, 4–7 KB at most) plus `README.md` or the hub note. Tool-specific files (`CLAUDE.md`) say one line: "Read AGENTS.md first."
 - **README is a router:** a table `I want to know | Open`, one row per question a reader asks, each linking the one note, folder index or view that answers it. Not a tour, not an introduction.
-- **Every folder has an index:** a note (`index.md`) or a view (`![[Items.base#All]]`) that lists its notes with one line each (the `what` property). A model reads the index, then one note.
+- **Every folder with more than a handful of notes has an index:** a note (`index.md`) or a view (`![[Items.base#All]]`) that lists its notes with one line each (the `what` property). A model reads the index, then one note.
 - **Test it:** README → index → note is 2 hops. A note 3 or more hops deep, or reachable only by search, needs a README row.
 - **Saves:** the model never lists the vault, greps blind or opens a long note to see whether it is the right one.
 

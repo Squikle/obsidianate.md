@@ -11,6 +11,8 @@ An agent skill and a `/obsidianate` command that turn a project's Markdown docs 
 - **Cheap for AI to read:** notes named by an id plus words, short, reached from a README router in two hops; state in properties, counts and "unblocks N" in live views, evidence in `raw/`, owner pages per person, a changelog, and an `AGENTS.md` for the vault. A small model finds a note without reading the vault. Plain Markdown that is not a vault note is left alone.
 - An optional **Canvas** board and a CSS snippet that widens notes and tables.
 
+The structure is sized to the docs: a thing gets its own note, property, tag or base only when a reader's question needs it, and the graph hides views, logs and hubs so it shows how the content connects.
+
 The original docs are left untouched. The agent shows a plan and waits for approval before writing anything.
 
 ## Install
