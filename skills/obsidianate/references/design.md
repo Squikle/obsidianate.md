@@ -26,7 +26,8 @@ Rules, most important first. Each says what to do and what it saves.
 
 - **Size budget per kind**, in prose lines (frontmatter, tables, code and embeds don't count): for example entity note ≤ 25, task ≤ 40, decision ≤ 15, hub ≤ 60. A budget is a number written in the editors' note and checked by the build; go over only for evidence (a `file:line`, a query, a measured number).
 - **Each fact lives in one note;** elsewhere it is a link `[[note#Heading|label]]` or an embed. A copy goes stale and a model cannot tell which copy is true.
-- **Keep sources, cut narration:** `file:line`, ticket keys, measured numbers stay; history, how-we-found-it and repeated caveats go.
+- **Keep sources, cut narration:** `file:line`, ticket keys, measured numbers stay; history, how-we-found-it and repeated caveats go. What you cut is your own narration, never the source's words: see the next bullet.
+- **Official text keeps its original words.** A requirement, a decision's wording, a policy or anything quoted from a source stays verbatim with its source (a clause, a date, a link). A summary, table or diagram may sit beside it, never in its place: a paraphrase loses details no one can recover.
 - **Closed items shrink** to a 3-line stub: what it was, why it closed, a link.
 - **Saves:** a note read whole costs a few hundred tokens, so a model can open five and still have room.
 
@@ -84,7 +85,7 @@ Rules, most important first. Each says what to do and what it saves.
 ## 11. Attachments and visuals, with a text line
 
 - Keep files in `attachments/` (documents) and `images/` (pictures), or in an `images/` folder beside the notes that use them. Name each one by what it shows. Embed with a width: `![[name.png|400]]`.
-- **Prefer a diagram or a table to long prose.** A Mermaid diagram for a flow or a dependency, a table for options or comparisons, a Canvas for a spatial grouping, a screenshot for a screen, status icons and graph colours for state: each says in one glance what takes a page. Use one Mermaid style across the vault, with a shared legend ([Mermaid style](obsidian-syntax.md#mermaid-style)).
+- **Prefer a diagram or a table to long prose, for concepts and flows** (never for official text: a requirement, decision wording or policy is quoted verbatim, with a diagram or summary beside it; see rule 3). A Mermaid diagram for a flow or a dependency, a table for options or comparisons, a Canvas for a spatial grouping, a screenshot for a screen, status icons and graph colours for state: each says in one glance what takes a page. Use one Mermaid style across the vault, with a shared legend ([Mermaid style](obsidian-syntax.md#mermaid-style)).
 - **Every diagram or image has a one-line caption** in the note (what it shows, the date or version). A model reads text cheaply and images expensively, so the caption is what it uses.
 - **Saves:** people get the picture, the model gets the caption, and neither pays for the other.
 

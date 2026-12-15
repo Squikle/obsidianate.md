@@ -12,7 +12,7 @@ outcome: "Six days, closed on Mondays (Mira Thorne, 2026-12-05), from the Octobe
 
 **Agent rule:** Do not propose Monday opening or a weekdays-only week; both were turned down on the numbers in [[M-01 Footfall by day at the main branch]].
 
-**Why:** Monday is 6% of the main branch's week and Saturday 24% ([[M-01 Footfall by day at the main branch#Finding|the counts]]). Two assistants cover six days.
+**Why:** Monday is 6% of the main branch's week and Saturday 24% ([[M-01 Footfall by day at the main branch#Finding|the counts]]). Two assistants cover six days. It meets the weekend and hours condition of [[REQ-01 Opening hours of a new branch]].
 
 ## Options
 1. **Six days, closed on Mondays: taken.** Covers every busy day with the planned staff.

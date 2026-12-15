@@ -14,7 +14,8 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 - **Size budget** (prose lines; frontmatter, tables and embeds do not count): task 20, decision 30, home 60, measurement summary 40. Longer evidence goes to `raw/`.
 - **An id in text is a link.** Ids are `T-nn`, `D-nn`, `M-nn`; numbers are never reused.
 - **No `aliases`.** Rename a note with its links instead.
-- **Prefer a diagram or a table to long prose,** and caption every diagram in one line. Mermaid diagrams follow [[Diagram legend]]; copy `templates/Diagram template.md`.
+- **Official text keeps its original words.** A requirement is quoted verbatim with its source in `requirements/`; a summary or diagram sits beside it, never in its place, and other notes link to it.
+- **Prefer a diagram or a table to long prose for concepts and flows,** and caption every diagram in one line. Mermaid diagrams follow [[Diagram legend]]; copy `templates/Diagram template.md`.
 - **Closing** is one checkbox. A closed note shrinks to a three-line stub.
 
 ## Properties
@@ -38,6 +39,7 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 |---|---|
 | `tasks/`, `decisions/` | One note each, id first; an index `All tasks`, `All decisions` |
 | `people/` | One note per owner, embedding the `This owner` view |
+| `requirements/` | Official wording, verbatim with its source, and a short summary beside it |
 | `measurements/`, `raw/` | A short summary per measurement; the full counts, never edited |
 | `concepts/`, `reference/` | Glossary, floor plan, the opening flow diagram and its legend, these rules |
 | `attachments/`, `images/` | Documents received; pictures (the plan is SVG text, so a model can read it) |

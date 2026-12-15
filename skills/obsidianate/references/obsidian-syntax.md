@@ -93,6 +93,8 @@ The type names are `text`, `multitext` (list), `number`, `checkbox`, `date`, `da
 
 ### Mermaid style
 
+Draw concepts and flows, not official text. A requirement, a decision's wording or a policy is quoted verbatim with its source; a diagram may sit beside it and never replaces it.
+
 Use one style for every diagram in a vault, so a legend explains them all and a reader learns it once.
 
 - **One `classDef` per node kind,** one colour per kind at low alpha (`fill:#3b82f633,stroke:#3b82f6`: the fill is the colour with `33` appended, the stroke is solid). Anything outside the project's control gets a dashed stroke (`stroke-dasharray:4 3`).

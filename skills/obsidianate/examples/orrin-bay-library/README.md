@@ -18,6 +18,7 @@ An invented vault: the town library opening its second branch on Mill Lane, on 2
 | The raw numbers behind a decision | [[M-01 Footfall by day at the main branch]], then its raw file |
 | Where the rooms and the children's corner candidates are | [[Floor plan]] |
 | How the shelving, labels and books reach the shelves, and who escalates | [[Opening flow]] (a diagram; its legend is [[Diagram legend]]) |
+| What the council requires of opening hours, in its own words | [[REQ-01 Opening hours of a new branch]] |
 | What changed in the vault lately | [[All changes]] |
 | A copy to send to someone without Obsidian | [reports/Status.md](reports/Status.md) |
 | What a word means | [[Glossary]] |
@@ -50,6 +51,7 @@ A small model should answer each question from this page and at most two more no
 | Live status, waits on, unblocks N, blocker's owner | `bases/Work.base` |
 | Decisions with the options not taken | [[D-01 Open six days and close on Mondays]] |
 | Raw archive with a short summary beside it | [[M-01 Footfall by day at the main branch]] |
+| Official wording kept verbatim with its source, a summary beside it | [[REQ-01 Opening hours of a new branch]] |
 | A diagram as SVG text, with a caption | [[Floor plan]] |
 | A Mermaid flow in one style, a shared legend, a copy-me template | [[Opening flow]], [[Diagram legend]], `templates/Diagram template.md` |
 | Attachments, a changelog, templates, people | `attachments/`, `changelog/`, `templates/`, `people/` |

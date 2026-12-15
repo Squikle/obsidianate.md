@@ -6,7 +6,8 @@ Read this file first, then [[README]]. The vault holds what the Eastside opening
 1. Start at the router in [[README]]; open the one note it names.
 2. State is in properties and the views of `bases/Work.base`, never in prose. A note's own words about "waiting" are not a source.
 3. For a decision, read its **Agent rule** first. Never re-propose an option marked "not taken".
-4. Numbers come from `M-nn` notes, which link their raw file. Cite notes as `[[links]]`. Say "not in the vault" rather than guess.
+4. Official wording lives in `requirements/`. Quote it verbatim with its source; never paraphrase it in another note, and never replace it with a summary or a diagram.
+5. Numbers come from `M-nn` notes, which link their raw file. Cite notes as `[[links]]`. Say "not in the vault" rather than guess.
 
 ## 2. Change the vault
 1. Edit in place: change the lines that changed, and keep each fact in one note.
