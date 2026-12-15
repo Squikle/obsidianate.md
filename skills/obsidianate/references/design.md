@@ -59,10 +59,11 @@ Rules, most important first. Each says what to do and what it saves.
 
 ## 8. Keywords: how a reader or model finds a note by a word
 
-- **File names carry the words** (rule 2). **`aliases`** hold old names, abbreviations and the words people use; list the ticket key there too. Search and the link picker use aliases; a typed `[[Alias]]` stays unresolved, because links resolve by file name.
+- **File names carry the words** (rule 2). Rename a note to change its words; links follow a rename.
+- **No `aliases`.** An alias hides a renamed id, and the link check cannot see it (links resolve by file name, so a typed `[[Alias]]` stays unresolved). An id appears as a link, never as an old-id alias. A tracker key goes in its own property.
 - **A glossary note** defines each domain word once, in a line. Other notes link it on first use rather than redefining.
 - **Namespaced tags** name the kind (`<project>/<kind>`); a base filters on the tag, so a stray file in the folder stays out.
-- **Saves:** a Haiku-class model searching for a word hits the right file name or alias first.
+- **Saves:** a Haiku-class model searching for a word hits the right file name or glossary line first.
 
 ## 9. Ownership per person or team
 

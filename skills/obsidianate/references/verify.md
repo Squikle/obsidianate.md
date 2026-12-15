@@ -54,7 +54,7 @@ A vault is only efficient if a small model finds things in it. After the static 
 1. Write five questions a real reader asks: a status, a decision and its reason, an owner's open work, a number with its source, "what changed lately".
 2. Give each to a small model (Haiku-class) with only the vault and its `AGENTS.md`. When no small model is available, trace the path by hand.
 3. Record the notes it opened. **Pass:** the answer came from the README router and at most two more notes, with the right note cited. **Fail:** it listed folders, grepped, or opened a long note to find out whether it was the right one.
-4. Fix each failure at its cause: a router row, a missing `what` line, an index per folder, an alias for the reader's word, a note over its size budget. Rerun the failed question.
+4. Fix each failure at its cause: a router row, a missing `what` line, an index per folder, a glossary line for the reader's word, a note over its size budget. Rerun the failed question.
 
 Report the test in the hand-over as passed, failed or not run. See [design.md](design.md).
 

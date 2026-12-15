@@ -108,9 +108,9 @@ jira:
 
 ## Hub note
 
-The hub is the vault's start page, read by people opening Obsidian for the first time. Put it at the vault root and name it by its subject in plain words ("Shop service health", not a ticket key); keep the ticket key as an alias.
+The hub is the vault's start page, read by people opening Obsidian for the first time. Put it at the vault root and name it by its subject in plain words ("Shop service health", not a ticket key); keep the ticket key in a property, not an alias.
 
-1. Frontmatter: `tags`, `aliases`, plus project facts (links to the tracker, the repo, the due date).
+1. Frontmatter: `tags`, plus project facts (links to the tracker, the repo, the due date).
 2. A `tip` callout "Start here", 3–5 lines: what this page holds, where the other tables are (`views/`), what to send to someone without Obsidian, and a link to the editors' note.
 3. A collapsed `note` callout "Words used here": one plain line for each of 3–5 domain words.
 4. The summary or key findings, then the one main view embedded under its heading. Put embedded bases directly under headings, not inside callouts; nobody has confirmed that a base inside a collapsed callout renders.
