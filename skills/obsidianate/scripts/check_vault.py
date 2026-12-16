@@ -29,6 +29,9 @@ MDLINK_RE = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 BLOCK_RE = re.compile(r"(?:^|\s)\^([A-Za-z0-9-]+)\s*$")
 FORMULA_REF_RE = re.compile(r"formula\.([A-Za-z_][A-Za-z0-9_]*)")
+# Text outside the links of a property value, in words, up to which it reads as a label (an icon, a word, separators)
+# meant to be a link; longer text is a sentence and stays text.
+LINK_LABEL_WORDS = 3
 YAML_ANCHOR_RE = re.compile(r"^\s*(?:-\s+)*(?:[^\s'\"#&*][^:#\n]*:\s+)?[&*][A-Za-z0-9_][\w-]*(?:\s|$)", re.M)
 
 
@@ -261,6 +264,19 @@ def walk_strings(obj):
             yield from walk_strings(v)
 
 
+def label_beside_link(value):
+    """A property value a Base shows as text, though it reads as a link: a label beside one or more wikilinks.
+
+    A Base links a value only when the whole value is one wikilink, so `"🔧 [[Fix login]]"` is text and
+    `"[[Fix login|🔧 Fix login]]"` is a link. A sentence that holds links is prose and is not flagged."""
+    if not isinstance(value, str) or not WIKILINK_RE.search(value) or WIKILINK_RE.fullmatch(value.strip()):
+        return False
+    if any(m.group(1) for m in WIKILINK_RE.finditer(value)):
+        return False  # an embed, not a link
+    rest = WIKILINK_RE.sub(" ", value)
+    return len(re.findall(r"[^\s,;·/()]+", rest)) <= LINK_LABEL_WORDS
+
+
 def check_frontmatter(path, fm, rep, prop_types, ids=None):
     for i, line in enumerate(fm.split("\n"), start=2):
         if re.match(r"^\s*(-\s+|[\w-]+:\s+)\[\[", line):
@@ -280,6 +296,10 @@ def check_frontmatter(path, fm, rep, prop_types, ids=None):
             rep.add(path, f"property '{key}' is a nested object; Obsidian cannot show or query it", "warn")
         if kind != "empty":
             prop_types.setdefault(key, {}).setdefault(kind, path)
+        for item in value if isinstance(value, list) else [value]:
+            if label_beside_link(item):
+                rep.add(path, f"property '{key}': {item!r} shows as text in a Base; make it one wikilink with the "
+                              f"text in its alias, as [[note|text]]", "warn")
     note_id = data.get("id")
     if ids is not None and isinstance(note_id, (str, int)) and str(note_id).strip():
         ids.setdefault(str(note_id).strip(), []).append(path)

@@ -43,6 +43,10 @@ views:
 
 - **Filters** are a string or a map with exactly one of `and`, `or`, `not`; they nest. Operators: `== != > < >= <= && || !`.
 - **Property names:** `status` or `note.status` (frontmatter), `file.name`, `file.path`, `file.folder`, `file.mtime`, `file.tags`, `file.links` (file metadata), `formula.icon` (formulas). In the top-level `properties:` map, always write the `note.` prefix; a bare key is ignored.
+- **Links stay links only as Link values.** A property value is a link only when it is one wikilink
+  ([obsidian-syntax.md](obsidian-syntax.md#properties)). A formula that joins links into a string makes text of them too:
+  `"🔧 " + list(owners).join(", ")` shows names, not links. Map each one to a link instead:
+  `list(owners).map(value.asFile().asLink("🔧 " + value.asFile().basename))`, or `link(path, "label")` for one.
 - **`this`:** in a `.base` file opened on its own, the base file. In an embed or an inline ```` ```base ```` block, the note that holds it. In the sidebar, the active note.
 
 ## Functions you will use

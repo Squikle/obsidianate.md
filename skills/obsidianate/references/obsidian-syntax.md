@@ -70,6 +70,12 @@ done: false
 ```
 
 - **Quote every wikilink:** an unquoted `[[X]]` is a nested YAML list, not a link.
+- **A value is a link only when the whole value is one wikilink.** A Base, and the Properties panel, render
+  `"[[Fix login|🔧 Fix login]]"` as a link and `"🔧 [[Fix login]]"` as plain text; so does `"Due: [[Fix login]], [[Add search]]"`.
+  Put an icon or a label in the alias, and give a list one link per item: `["[[Fix login|🔧 Fix login]]", "[[Add search|🔧 Add search]]"]`.
+  A generated Markdown table that shows the same value escapes the alias pipe (`[[Fix login\|🔧 Fix login]]`).
+  A sentence that holds links (a reason, a note) stays text in a Base: keep it, or move it to the body.
+  The checker warns on a short label beside a link. Source: Obsidian help, Bases syntax, "Files and links".
 - `tags` take no `#`, no spaces, and at least one non-digit character. Nest them with `/`.
 - Keep properties flat. Obsidian cannot show or query nested objects.
 - Strings that contain `: # [ ] { } , & * ? | < > = ! % @` or a backtick need quotes.
