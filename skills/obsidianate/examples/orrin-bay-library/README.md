@@ -64,3 +64,5 @@ A small model should answer each question from this page and at most two more no
 ## How a rebuild would be done
 
 This vault was built as notes from the start, and `.obsidianate/vault.json` records that, so the skill never asks about it again. Had it begun as plain docs, the skill would have asked once whether to keep them or rebuild them as notes. On a rebuild it would copy every original to `.obsidianate/originals/<date>/` first, write the notes from `templates/`, and finish only when `rebuild.py check` found nothing from the originals missing in the notes. `rebuild.py restore` would put the originals back.
+
+The same file records that the optional style was offered once and taken (`"style": "on"`), so its snippet (`.obsidian/snippets/vault-style.css`, on in `appearance.json`) gives every table its lines and every diagram its frame.

@@ -14,7 +14,7 @@ Read this file first, then [[README]]. The vault holds what the Eastside opening
 2. Never edit what `tools/derive.py` writes: `blocks` lists and `reports/Status.md`.
 3. Run `python3 tools/derive.py`, then the skill's `scripts/check_vault.py` on this folder. Both must be clean.
 4. Add one note to `changelog/`, named `YYYY-MM-DD <title>`. Never edit an old entry; a correction is a new entry.
-5. This folder is already a vault (`.obsidianate/vault.json`); never ask whether to rebuild it.
+5. This folder is already a vault (`.obsidianate/vault.json`); never ask whether to rebuild it, and never offer the style again.
 
 ## 3. Close an item
 Set `done: true`. For a decision also fill `outcome` with the answer and its source. Then run `tools/derive.py`. Status, "waits on" and "unblocks N" update by themselves.

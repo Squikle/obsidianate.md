@@ -122,6 +122,16 @@ Anything else Mermaid draws is allowed when it shows the thing best. Obsidian sh
 - **A redraw says what changed:** end the note with the one to three differences from the drawing it replaces, so no one has to compare the two by eye.
 - **A proposed or replaced diagram says so:** `status: proposed` with a warning callout, or `status: superseded` kept beside its successor "for comparison".
 - **Say what a worked-back or assumed value is.** A date or number that is not stored in a property is marked as derived or assumed in the caption and the table; one that is stored is linked, not copied.
+- **Near square, tall over wide, and nothing scrolls.** A note is narrow and long, so a wide diagram shrinks until its text is unreadable, or scrolls sideways. Measure the rendered SVG at its natural size:
+
+  | Measure | Aim | Allowed | Reshape when |
+  |---|---|---|---|
+  | Width / height | 0.8–1.0 | 0.6–1.25 | over 1.25 (too wide) or under 0.6 (a thin strip) |
+  | Width | up to 640px | up to 720px | over 720px, about a note's readable width with a sidebar open |
+  | Height | up to 640px | up to 720px | over 720px, about one laptop screen |
+  | Nodes side by side | 3 | 4 | 5 or more in one rank |
+
+  Start a flowchart with `flowchart TB`, a few nodes per rank. Fold a chain of 4 or more into `subgraph`s of at most 3 nodes, each `direction LR`, stacked one under another; link the subgraphs to each other (`s1 --> s2`), not their nodes, since Mermaid drops a subgraph's `direction` once one of its nodes links outside it. A fold is layout, not a boundary: give it no title and no frame (`subgraph S1[" "]`, then `style S1 fill:none,stroke:none`). Use `LR` for the whole chart only when it measures nearer to square than `TB`. Wrap a label over about 28 characters with `<br>`, at most 3 lines. A diagram that stays outside the band after that answers two questions: split it. The ratio does not bind a `gantt`, which takes the note's width and a row per bar, nor a `sequenceDiagram`, which takes a column per participant: keep a gantt to a few bars and a sequence to the participants the story needs.
 
 **Flowchart.** One shape per kind: person a stadium `([ ])`, external a hexagon `{{ }}`, actor (a person or a role on the team) rounded `( )`, store a cylinder `[( )]`, step a box `[ ]`. A `subgraph` per boundary (a team, a machine, a phase); the boundary's label may carry its rule. Numbered edge labels per flow: `|1 ask|`, `|2 check|` for the main flow, a letter prefix for each side flow (`L1`, `C1`), one letter per flow. A solid arrow `-->` is a call or hand-over, dotted `-.->` a read or something async, thick `==>` a last resort.
 

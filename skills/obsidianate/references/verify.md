@@ -67,6 +67,7 @@ Ask the user to open the hub note and report what they see, with a short checkli
 - The kanban columns appear in `groupOrder` order, and dragging a card changes the note's property.
 - The section embeds in entity notes show the source text, not an error.
 - The width snippet is on: Settings → Appearance → CSS snippets → reload, then enable `wide-notes`. "Readable line length" must stay on for the width to apply.
+- On a style `on`, `vault-style` is enabled too, and a table in a note, in a callout and in a Bases view each show a line under every row, in light and dark mode ([vault-style.md](vault-style.md#check-it)).
 
 List every unchecked item as unverified in the hand-over.
 

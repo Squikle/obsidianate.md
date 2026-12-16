@@ -9,7 +9,7 @@ One line: the answer. Zoom in or out with a link to the next diagram.
 *Figure 1x: one line saying what the diagram shows and what the numbers mean.*
 
 ```mermaid
-flowchart LR
+flowchart TB
   classDef step fill:#3b82f633,stroke:#3b82f6
   classDef actor fill:#f9731633,stroke:#f97316
   classDef store fill:#22c55e33,stroke:#22c55e

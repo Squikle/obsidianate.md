@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Ask once, back up, check and restore when a folder's existing docs are rebuilt as notes.
+"""Ask once, back up, check and restore when a folder's existing docs are rebuilt as notes; offer the style once.
 
 Usage:
-  python3 rebuild.py status  VAULT                 whether to ask "keep or rebuild", read from the marker
+  python3 rebuild.py status  VAULT                 whether to ask "keep or rebuild" and to offer the style, from the marker
   python3 rebuild.py mark    VAULT keep|built      record the answer (rebuild is recorded by backup)
+  python3 rebuild.py mark    VAULT style-on|style-off   record the answer to the style offer
   python3 rebuild.py backup  VAULT                 copy every original file, byte for byte, before any write
   python3 rebuild.py check   VAULT                 list what the rebuilt notes lost; exit 1 while anything is listed
   python3 rebuild.py restore VAULT                 put the originals back exactly, then prove it
@@ -123,26 +124,37 @@ def read(path):
         return fh.read()
 
 
-def cmd_status(vault):
-    marker = load(os.path.join(vault, MARKER), None)
-    if marker:
-        print(f"ANSWERED {marker.get('docs')} on {marker.get('decided')}: do not ask; go on")
-        return 0
+def docs_status(vault, marker):
+    if marker.get("docs"):
+        return f"ANSWERED {marker['docs']} on {marker.get('decided')}: do not ask; go on"
     if os.path.exists(os.path.join(vault, MANIFEST)):
-        print("BUILT by an earlier run: do not ask; record it with `rebuild.py mark VAULT built`")
-        return 0
+        return "BUILT by an earlier run: do not ask; record it with `rebuild.py mark VAULT built`"
     docs = [p for p in walk(vault, with_config=False) if p.lower().endswith(DOC_EXT)]
     if not docs:
-        print("NEW: no docs yet, nothing to ask; record it with `rebuild.py mark VAULT built` after the first emit")
-        return 0
-    print(f"ASK: {len(docs)} docs in {vault} that this skill did not make: keep them, or rebuild them as notes")
+        return "NEW: no docs yet, nothing to ask; record it with `rebuild.py mark VAULT built` after the first emit"
+    return f"ASK: {len(docs)} docs in {vault} that this skill did not make: keep them, or rebuild them as notes"
+
+
+def style_status(marker):
+    if marker.get("style"):
+        return f"STYLE answered {marker['style']} on {marker.get('style_decided')}: do not offer it again"
+    return "OFFER STYLE: offer the vault style (references/vault-style.md) once; record `rebuild.py mark VAULT style-on` or `style-off`"
+
+
+def cmd_status(vault):
+    marker = load(os.path.join(vault, MARKER), {})
+    print(docs_status(vault, marker))
+    print(style_status(marker))
     return 0
 
 
 def cmd_mark(vault, answer):
     path = os.path.join(vault, MARKER)
     marker = load(path, {})
-    marker.update({"docs": answer, "decided": today()})
+    if answer.startswith("style-"):
+        marker.update({"style": answer[len("style-"):], "style_decided": today()})
+    else:
+        marker.update({"docs": answer, "decided": today()})
     save(path, marker)
     print(f"MARKED {answer} in {MARKER}")
     return 0
@@ -278,12 +290,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["status", "mark", "backup", "check", "restore"])
     ap.add_argument("vault")
-    ap.add_argument("answer", nargs="?", choices=["keep", "built"])
+    ap.add_argument("answer", nargs="?", choices=["keep", "built", "style-on", "style-off"])
     args = ap.parse_args()
     vault = os.path.abspath(args.vault)
     if args.command == "mark":
         if not args.answer:
-            ap.error("mark needs keep or built")
+            ap.error("mark needs keep, built, style-on or style-off")
         return cmd_mark(vault, args.answer)
     if args.answer:
         ap.error(f"{args.command} takes no answer")

@@ -10,7 +10,7 @@ A person owns many tasks and decisions; an item waits on any number of other ite
 
 ```mermaid
 erDiagram
-  direction LR
+  direction TB
 
   PERSON ||--o{ TASK : owner
   PERSON ||--o{ DECISION : owner

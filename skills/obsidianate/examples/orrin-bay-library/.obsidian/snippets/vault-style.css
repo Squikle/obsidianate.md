@@ -1,0 +1,125 @@
+/*
+ * vault-style.css: an optional, neutral look for a vault this skill builds. Lines on every table, in notes,
+ * callouts and Bases views; owner and status cells as pills; a checked "blocked" cell in red; H2 rules; Mermaid
+ * diagrams centred in a frame. Backgrounds stay the theme's own, in light and dark mode. It only adds: without it
+ * every note reads the same. What it styles: the obsidianate skill's references/vault-style.md.
+ */
+
+body.theme-light {
+  --vs-panel: #f6f7f9;
+  --vs-line: #c9ced6;
+  --vs-line-strong: #8f98a6;
+  --vs-head: #34408a;
+  --vs-accent: #1a58ab;
+  --vs-slate: #475569;
+  --vs-amber: #8a5100;
+  --vs-red: #b42318;
+  --vs-fill: 12%;
+}
+
+body.theme-dark {
+  --vs-panel: #242528;
+  --vs-line: #43474f;
+  --vs-line-strong: #6b727d;
+  --vs-head: #a5b4fc;
+  --vs-accent: #7fb0ff;
+  --vs-slate: #a9b4c4;
+  --vs-amber: #e8b05c;
+  --vs-red: #ff8a80;
+  --vs-fill: 18%;
+}
+
+/* Tables: a line under every row and between columns. */
+body {
+  --table-border-width: 1px;
+  --table-border-color: var(--vs-line);
+  --table-header-border-color: var(--vs-line-strong);
+  --table-header-background: var(--vs-panel);
+  --table-header-color: var(--text-muted);
+  --table-header-weight: 600;
+  --table-row-background-hover: color-mix(in srgb, var(--vs-accent) 5%, transparent);
+  --bases-table-border-color: var(--vs-line);
+  --bases-table-row-border-width: 1px;
+  --bases-table-column-border-width: 1px;
+  --bases-table-header-background: var(--vs-panel);
+  --bases-table-header-color: var(--text-muted);
+  --h2-color: var(--vs-head);
+}
+
+/*
+ * Inside a callout the theme derives table lines from --callout-color with color-mix(). An RGB triple there
+ * makes the mix invalid and drops the lines, so set full colours only, and the line colour itself.
+ */
+.callout {
+  --callout-blend-mode: normal;
+  --table-border-color: var(--vs-line);
+  --bases-table-border-color: var(--vs-line);
+}
+
+.callout[data-callout="info"],
+.callout[data-callout="note"] {
+  --callout-color: var(--vs-accent);
+}
+
+.callout[data-callout="warning"] {
+  --callout-color: var(--vs-amber);
+}
+
+.markdown-rendered th {
+  font-size: 0.85em;
+}
+
+.bases-group-heading {
+  background-color: var(--vs-panel);
+}
+
+/* Owner and status values as pills, so the eye finds them before the prose. */
+.bases-td:is([data-property$="owner"], [data-property$="status"]) :is(a.internal-link, .bases-rendered-value) {
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  font-size: 0.85em;
+  line-height: 1.5;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--vs-slate);
+  background-color: color-mix(in srgb, var(--vs-slate) var(--vs-fill), var(--background-primary));
+}
+
+/* A checked "blocked" checkbox fills its cell red. */
+.bases-td[data-property$="blocked"] {
+  justify-content: center;
+}
+
+.bases-td[data-property$="blocked"]:has(input[type="checkbox"]:checked) {
+  --checkbox-color: var(--vs-red);
+  background-color: color-mix(in srgb, var(--vs-red) var(--vs-fill), var(--background-primary));
+}
+
+.markdown-rendered h2 {
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--vs-line-strong);
+}
+
+/* Mermaid: centred in a frame, shrunk to the note's width and 720px tall, never cropped. */
+.markdown-rendered .mermaid,
+.markdown-source-view.mod-cm6 .cm-embed-block > .mermaid {
+  --mermaid-text-color: var(--text-normal);
+  --mermaid-line-color: var(--vs-line-strong);
+  --mermaid-border-color: var(--vs-line);
+  width: fit-content;
+  max-width: 100%;
+  margin: 1em auto;
+  padding: 12px 16px;
+  border: 1px solid var(--vs-line);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.markdown-rendered .mermaid svg,
+.markdown-source-view.mod-cm6 .cm-embed-block > .mermaid svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 720px;
+}
