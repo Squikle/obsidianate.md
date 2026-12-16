@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "obsidianate",
-      "version": "11",
+      "version": "12",
       "files": [
         "SKILL.md",
         "references/modeling.md",
@@ -29,6 +29,8 @@
         "examples/orrin-bay-library/bases/Work.base",
         "examples/orrin-bay-library/changelog/2026-12-05 Decide the opening days.md",
         "examples/orrin-bay-library/changelog/2026-12-12 Add the floor plan and the shelving quote.md",
+        "examples/orrin-bay-library/changelog/2026-12-13 Draw the relations, the states and the dates.md",
+        "examples/orrin-bay-library/changelog/2026-12-16 Redraw the request path, the calls and the states to fit a note.md",
         "examples/orrin-bay-library/changelog/All changes.md",
         "examples/orrin-bay-library/concepts/Diagram legend.md",
         "examples/orrin-bay-library/concepts/Floor plan.md",
@@ -39,6 +41,9 @@
         "examples/orrin-bay-library/decisions/D-03 Fines at Eastside.md",
         "examples/orrin-bay-library/diagrams/1a Which way does a book request travel.md",
         "examples/orrin-bay-library/diagrams/2a What happens when a visitor asks for a book that is not on the shelf.md",
+        "examples/orrin-bay-library/diagrams/3a Which notes point at which.md",
+        "examples/orrin-bay-library/diagrams/4a Which states can a book request be in.md",
+        "examples/orrin-bay-library/diagrams/5a What must happen by when to open on 6 March.md",
         "examples/orrin-bay-library/images/floor-plan.svg",
         "examples/orrin-bay-library/measurements/M-01 Footfall by day at the main branch.md",
         "examples/orrin-bay-library/people/Joss Alder.md",
