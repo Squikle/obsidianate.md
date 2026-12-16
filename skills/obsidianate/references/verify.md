@@ -21,6 +21,28 @@ python3 <skill dir>/scripts/check_vault.py <vault>
 - YAML is parsed with PyYAML, then `ruby -ryaml`. If neither exists, the summary reads `yaml: NOT CHECKED`; say so in the hand-over, or install PyYAML (`python3 -m pip install pyyaml`) with the user's yes.
 - The check cannot evaluate formulas or confirm rendering. Those need the app.
 
+## Rebuild check
+
+After a rebuild of existing docs ([SKILL.md](../SKILL.md#rebuild)):
+
+```bash
+python3 <skill dir>/scripts/rebuild.py check <vault>
+```
+
+It compares the notes with the backup in `.obsidianate/originals/`. Text is compared with links read as their words, emphasis and quotes dropped, and spaces and case folded, so a link rewritten from `[x](y.md)` to `[[y|x]]` still matches.
+
+| Line | Means |
+|---|---|
+| `MISSING <file>:<line> text` | A line of prose, a list item or a code line that no note holds |
+| `MISSING <file>:<line> row` | A table row whose cells no note's row holds; a row may gain columns |
+| `MISSING <file>:<line> link` | A link target that no note links to and no file is named after |
+| `MISSING <file>: no identical copy` | An attachment that is gone or changed |
+| `LEFTOVER <file>` | An original left unchanged while the notes also hold its text |
+
+Exit status is 1 while it lists anything; the rebuild is done at `missing: 0, leftover: 0`. Headings are structure and are not compared. A sentence split over two lines is reported as missing; join it or keep it whole.
+
+After `rebuild.py restore <vault>`, the last line must read `restored: N of N identical`.
+
 ## Render check with the Obsidian CLI
 
 The `obsidian` command ships with the desktop app and talks to the running instance.

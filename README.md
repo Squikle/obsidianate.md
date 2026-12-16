@@ -90,6 +90,7 @@ skills/obsidianate/
   references/                        modeling, AI-reader design, Obsidian syntax, Bases, Canvas, spec format, verification
   scripts/emit_notes.py              writes notes from a JSON spec; never overwrites files it didn't write
   scripts/check_vault.py             static checks for properties, links, embeds, Bases, Canvas and ids
+  scripts/rebuild.py                 asks once per folder; backs up, checks and restores the docs it rebuilds
   assets/wide-notes.css              width snippet
 ```
 

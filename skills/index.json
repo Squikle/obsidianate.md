@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "obsidianate",
-      "version": "8",
+      "version": "9",
       "files": [
         "SKILL.md",
         "references/modeling.md",
@@ -14,9 +14,11 @@
         "references/verify.md",
         "scripts/emit_notes.py",
         "scripts/check_vault.py",
+        "scripts/rebuild.py",
         "assets/wide-notes.css",
         "examples/orrin-bay-library/.obsidian/graph.json",
         "examples/orrin-bay-library/.obsidian/types.json",
+        "examples/orrin-bay-library/.obsidianate/vault.json",
         "examples/orrin-bay-library/AGENTS.md",
         "examples/orrin-bay-library/README.md",
         "examples/orrin-bay-library/attachments/Shelving quote.md",

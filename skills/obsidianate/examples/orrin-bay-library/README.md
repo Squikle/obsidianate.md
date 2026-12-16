@@ -60,3 +60,7 @@ A small model should answer each question from this page and at most two more no
 | Mermaid in one style, a zoom series, a shared legend, copy-me templates; the kind is chosen by what the note shows | [[1a Which way does a book request travel]] (flowchart), [[2a What happens when a visitor asks for a book that is not on the shelf]] (sequence), [[3a Which notes point at which]] (relations), [[4a Which states can a book request be in]] (states), [[5a What must happen by when to open on 6 March]] (time), [[Diagram legend]], `templates/` |
 | Attachments, a changelog, templates, people | `attachments/`, `changelog/`, `templates/`, `people/` |
 | Generated structure and a plain-Markdown copy | `tools/derive.py`, `reports/Status.md` |
+
+## How a rebuild would be done
+
+This vault was built as notes from the start, and `.obsidianate/vault.json` records that, so the skill never asks about it again. Had it begun as plain docs, the skill would have asked once whether to keep them or rebuild them as notes. On a rebuild it would copy every original to `.obsidianate/originals/<date>/` first, write the notes from `templates/`, and finish only when `rebuild.py check` found nothing from the originals missing in the notes. `rebuild.py restore` would put the originals back.
