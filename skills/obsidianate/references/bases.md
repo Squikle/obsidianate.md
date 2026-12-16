@@ -215,6 +215,17 @@ views:
     order: [formula.status, formula.waiting_for, formula.blocker_owner, owners]
 ```
 
+**Whatever can be a link is a link.** A Base renders a property value as a link only when it is one wikilink, so a plain name in a list of links shows as a grey pill that opens nothing. Link every value that names a note, and give a party with no note one. A key that points outside the vault (a tracker issue, a merge request, a commit) stays bare in the frontmatter, so it stays easy to search and sync, and a formula column turns it into a link: `link()` returns a URL when its path is one.
+
+```yaml
+formulas:
+  issue_link: if(issue, link("https://tracker.example.com/browse/" + issue, issue), "")
+  issues_link: if(issues, issues.toString().split(", ").map(link("https://tracker.example.com/browse/" + value, value)), "")
+  decided_by_v: list(decided_by).map(link(value))
+```
+
+The second form takes a value that holds more than one key; the third links names in a field another team owns, without editing its text.
+
 **Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.
 
 **Owner note with its own items** (inline block inside `teams/Payments team.md`):

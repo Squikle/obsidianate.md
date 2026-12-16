@@ -33,6 +33,9 @@ FORMULA_REF_RE = re.compile(r"formula\.([A-Za-z_][A-Za-z0-9_]*)")
 # meant to be a link; longer text is a sentence and stays text.
 LINK_LABEL_WORDS = 3
 LEGEND_NOTE = "Diagram legend"  # the one note every diagram embeds its legend from
+# Properties that never hold links; a placeholder (`nobody`, `none`) is one lowercase word and names no note.
+NOT_LINK_KEYS = ("tags", "aliases", "cssclasses")
+PLACEHOLDER_RE = re.compile(r"^[a-z]+(?:/[a-z]+)?$")
 WAIT_KEYS = ("waits_on", "held_by")  # the properties that list what a note waits on
 # A filter or column about waits: a wait list, a derived one (`waiting_for`) or a written one (`blocker_owners`).
 # The checkbox `blocked` says that a note waits, not on what, so it does not count.
@@ -532,6 +535,26 @@ def check_waits(notes, bases, parsed, files, rep):
                           "view here lists what waits on it; embed one filtered to this note's blockers", "warn")
 
 
+def check_plain_links(notes, files, rep):
+    """Whatever can be a link is a link: in a property one of whose values is a wikilink, a plain name is one too.
+
+    A plain name shows as text in a Base and opens nothing. A value with a link inside it is the label check's
+    (label_beside_link), and a placeholder word (`nobody`) names no note, so neither counts.
+    """
+    holds = {k for data in notes.values() for k, v in data.items() if k not in NOT_LINK_KEYS
+             for item in (v if isinstance(v, list) else [v]) if WIKILINK_RE.fullmatch(str(item).strip())}
+    for path, data in sorted(notes.items()):
+        for key in sorted(holds & set(data)):
+            value = data[key]
+            for item in value if isinstance(value, list) else [value]:
+                s = str(item).strip() if item is not None and not isinstance(item, bool) else ""
+                if not s or WIKILINK_RE.search(s) or PLACEHOLDER_RE.match(s):
+                    continue
+                found, _ = resolve(s, files, path)
+                rep.add(path, f"property '{key}': {s!r} is plain text in a property of links; "
+                              + (f"write [[{s}]]" if found else "no note has this name: give it a note, then link it"), "warn")
+
+
 def check_canvas(path, text, files, rep):
     try:
         data = json.loads(text)
@@ -624,6 +647,7 @@ def main():
     check_ids(ids, parsed, rep)
     check_wait_views(base_data, rep)
     check_waits(notes, base_data, parsed, files, rep)
+    check_plain_links(notes, files, rep)
     check_diagram_copies(parsed, rep)
 
     for key, kinds in sorted(prop_types.items()):

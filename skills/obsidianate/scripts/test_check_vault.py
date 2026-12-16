@@ -133,6 +133,30 @@ class WaitsOnYou(unittest.TestCase):
                     self.assertIn(phrase, line)
 
 
+class PlainLinks(unittest.TestCase):
+    """Whatever can be a link is a link: a property that holds links holds no plain names."""
+
+    def test_values(self):
+        cases = [
+            # (case, the second note's property, warnings expected, a text each one holds)
+            ("a link like the first note's", 'owner: "[[Bo]]"', 0, None),
+            ("the plain name of a note", 'owner: "Bo"', 1, "write [[Bo]]"),
+            ("a plain name with no note", 'owner: "Town hall"', 1, "no note has this name"),
+            ("a placeholder word", 'owner: "nobody"', 0, None),
+            ("a list with one plain name", 'owner: ["[[Ann]]", "Bo"]', 1, "write [[Bo]]"),
+            ("a property that holds no links", 'kind: "Bo"', 0, None),
+            ("a label beside a link is the other check's", 'owner: "🔧 [[Bo]]"', 0, None),
+        ]
+        for case, prop, count, text in cases:
+            with self.subTest(case):
+                lines, _ = run_lines({"A.md": '---\nowner: "[[Ann]]"\nkind: "ask"\nwhy: "it waits on [[Bo]] for now"\n---\n# A\n',
+                                      "B.md": f"---\n{prop}\n---\n# B\n", "Ann.md": "# Ann\n", "Bo.md": "# Bo\n"})
+                warns = [line for line in lines if "plain text in a property of links" in line]
+                self.assertEqual(len(warns), count, lines)
+                for line in warns:
+                    self.assertIn(text, line)
+
+
 class MermaidEdges(unittest.TestCase):
     """A reversed edge loses its arrowhead in Obsidian; an id label needs the table to be read."""
 

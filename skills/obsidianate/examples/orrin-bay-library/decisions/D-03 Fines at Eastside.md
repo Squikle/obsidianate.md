@@ -3,7 +3,7 @@ tags: ["eastside/decision"]
 id: "D-03"
 what: "whether Eastside charges late fines, and for whom"
 owner: "[[Mira Thorne]]"
-send_to: "Town council"
+send_to: "[[Town council]]"
 waits_on: []
 blocks: []
 done: false

@@ -17,6 +17,7 @@ python3 <skill dir>/scripts/check_vault.py <vault>
 | Ids | Notes with an `id` property only: duplicate ids, a file name that does not start with its id, an id written as plain text instead of a link (`WARN`) |
 | Canvas | JSON errors, duplicate ids, edges to missing nodes, file nodes to missing files, literal `\n` |
 | Waits (`waits_on`, `held_by`) | A ticked `blocked` that names nothing, a wait chain that comes back on itself, a view that shows what a row waits on but not the blockers' owners, an owner's note that embeds no view of what waits on it (`WARN`) |
+| Plain names | A plain name in a property one of whose values is a wikilink: it names the link to write, or says no note has the name (`WARN`). One lowercase word such as `nobody` is a placeholder and passes |
 
 - Problems in files that the emitter wrote are `ERROR`s; problems in pre-existing docs are `WARN`s. Use `--all-errors` to treat everything as an error.
 - YAML is parsed with PyYAML, then `ruby -ryaml`. If neither exists, the summary reads `yaml: NOT CHECKED`; say so in the hand-over, or install PyYAML (`python3 -m pip install pyyaml`) with the user's yes.
