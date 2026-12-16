@@ -76,6 +76,7 @@ done: false
   A generated Markdown table that shows the same value escapes the alias pipe (`[[Fix login\|🔧 Fix login]]`).
   A sentence that holds links (a reason, a note) stays text in a Base: keep it, or move it to the body.
   The checker warns on a short label beside a link. Source: Obsidian help, Bases syntax, "Files and links".
+- **A link outside the vault, in a property:** `"[ABC-12](https://tracker.example.com/browse/ABC-12)"` shows the label and opens the URL from the Properties panel and from a Base cell (measured in 1.15.1); a bare URL opens too but shows whole; a bare key is text in the panel. A list holds one link per item.
 - `tags` take no `#`, no spaces, and at least one non-digit character. Nest them with `/`.
 - Keep properties flat. Obsidian cannot show or query nested objects.
 - Strings that contain `: # [ ] { } , & * ? | < > = ! % @` or a backtick need quotes.

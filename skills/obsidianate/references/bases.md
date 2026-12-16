@@ -217,6 +217,12 @@ views:
 
 **Whatever can be a link is a link.** A Base renders a property value as a link only when it is one wikilink, so a plain name in a list of links shows as a grey pill that opens nothing. Link every value that names a note, and give a party with no note one. A key that points outside the vault (a tracker issue, a merge request, a commit) stays bare in the frontmatter, so it stays easy to search and sync, and a formula column turns it into a link: `link()` returns a URL when its path is one.
 
+**A key the note's reader must open too is a Markdown link.** A formula exists only in a Base, and the Properties panel shows a bare key as text. Write the property as `[KEY](url)`, one per list item: Obsidian 1.15.1 draws it as an external link labelled with the key in the Properties panel and in a Base cell, and opens the URL from both. A bare `https://` URL opens from both too, but shows the whole URL. Keep the bare key for a value scripts sync or search by; use the Markdown link where clicking from the note matters (an issue another team owns, which the note asks about).
+
+```yaml
+team_tickets: ["[ABC-12](https://tracker.example.com/browse/ABC-12)", "[XYZ-7](https://tracker.example.com/browse/XYZ-7)"]
+```
+
 ```yaml
 formulas:
   issue_link: if(issue, link("https://tracker.example.com/browse/" + issue, issue), "")
