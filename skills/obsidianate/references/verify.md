@@ -18,6 +18,7 @@ python3 <skill dir>/scripts/check_vault.py <vault>
 | Canvas | JSON errors, duplicate ids, edges to missing nodes, file nodes to missing files, literal `\n` |
 | Waits (`waits_on`, `held_by`) | A ticked `blocked` that names nothing, a wait chain that comes back on itself, a view that shows what a row waits on but not the blockers' owners, an owner's note that embeds no view of what waits on it (`WARN`) |
 | Plain names | A plain name in a property one of whose values is a wikilink: it names the link to write, or says no note has the name (`WARN`). One lowercase word such as `nobody` is a placeholder and passes |
+| Cases (a note with an `owner` and a `## Log`) | More than 6 lines above the log; a `what` or first line that names its owner or starts with "ask"; a log line that is not `- YYYY-MM-DD: …`; a `wraps` that names no case or a case of the same owner; a done case outside an `Archive/` folder, an open one inside it. With `--log-base <rev>`, a log line that revision has which was changed, moved or removed (`WARN`) |
 
 - Problems in files that the emitter wrote are `ERROR`s; problems in pre-existing docs are `WARN`s. Use `--all-errors` to treat everything as an error.
 - YAML is parsed with PyYAML, then `ruby -ryaml`. If neither exists, the summary reads `yaml: NOT CHECKED`; say so in the hand-over, or install PyYAML (`python3 -m pip install pyyaml`) with the user's yes.

@@ -36,6 +36,10 @@ LEGEND_NOTE = "Diagram legend"  # the one note every diagram embeds its legend f
 # Properties that never hold links; a placeholder (`nobody`, `none`) is one lowercase word and names no note.
 NOT_LINK_KEYS = ("tags", "aliases", "cssclasses")
 PLACEHOLDER_RE = re.compile(r"^[a-z]+(?:/[a-z]+)?$")
+CASE_LOG = "## Log"  # the heading that makes a note with an `owner` a case
+CASE_TOP_LINES = 6  # the most non-blank lines a case holds above its log
+CASE_ARCHIVE = "Archive"  # the folder a done case moves to
+LOG_LINE_RE = re.compile(r"- \d{4}-\d{2}-\d{2}: \S")
 WAIT_KEYS = ("waits_on", "held_by")  # the properties that list what a note waits on
 # A filter or column about waits: a wait list, a derived one (`waiting_for`) or a written one (`blocker_owners`).
 # The checkbox `blocked` says that a note waits, not on what, so it does not count.
@@ -555,6 +559,79 @@ def check_plain_links(notes, files, rep):
                               + (f"write [[{s}]]" if found else "no note has this name: give it a note, then link it"), "warn")
 
 
+def case_parts(text):
+    """A case's top block (the non-blank lines between its H1 and `## Log`) and its log lines, up to the next heading."""
+    _, body, _ = split_frontmatter(text)
+    lines = body.split("\n")
+    h1 = next((i for i, line in enumerate(lines) if line.startswith("# ")), -1)
+    lines = lines[h1 + 1:]
+    i = lines.index(CASE_LOG)
+    log = []
+    for line in lines[i + 1:]:
+        if line.startswith("#"):
+            break
+        if line.strip():
+            log.append(line)
+    return [line for line in lines[:i] if line.strip()], log
+
+
+def link_names(value):
+    """The names a link value reads as: its target's file name and its label."""
+    out = set()
+    for m in WIKILINK_RE.finditer(str(value or "")):
+        target, _, label = m.group(2).partition("|")
+        out |= {os.path.basename(target.split("#")[0]).strip(), label.strip()}
+    return out - {""}
+
+
+def check_cases(notes, texts, files, rep, log_base=None, vault=None):
+    """One person, one case. A case is a note with an `owner` and a `## Log` heading: at most CASE_TOP_LINES lines above
+    the log, its `what` and first line written for the owner (never their name, never "ask <them>"), dated one-line log
+    entries, `wraps` naming another case, a done case in an `Archive/` folder and an open one outside it. With
+    `log_base` (a git revision), a log line that revision has is never rewritten, moved or removed."""
+    cases = {p for p, d in notes.items() if d.get("owner") and CASE_LOG in texts[p].split("\n")}
+    for path in sorted(cases):
+        data = notes[path]
+        top, log = case_parts(texts[path])
+        archived = CASE_ARCHIVE in path.split("/")[:-1]
+        if data.get("done") is True and not archived:
+            rep.add(path, f"case: done, so it moves to an {CASE_ARCHIVE}/ folder (keep its file name; never delete it)", "warn")
+        elif data.get("done") is not True and archived:
+            rep.add(path, f"case: open, so it does not belong in {CASE_ARCHIVE}/", "warn")
+        if archived:
+            continue
+        names = link_names(data.get("owner"))
+        for where, line in (("`what`", str(data.get("what") or "")), ("the first line", top[0] if top else "")):
+            shown = re.sub(r"\[\[([^\]|]*\|)?([^\]]*)\]\]", r"\2", line)
+            named = sorted(n for n in names if re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", shown))
+            if named:
+                rep.add(path, f"case: {where} names its owner ({named[0]}); write it for them: the question or the action", "warn")
+            if re.sub(r"^[\s>*_-]+", "", line).lower().startswith("ask "):
+                rep.add(path, f"case: {where} starts with 'ask'; write the question itself, not who asks it", "warn")
+        if len(top) > CASE_TOP_LINES:
+            rep.add(path, f"case: {len(top)} lines above `{CASE_LOG}`; the top holds at most {CASE_TOP_LINES}: the question, "
+                          "what each answer starts, a link to the details", "warn")
+        for line in log:
+            if not LOG_LINE_RE.match(line):
+                rep.add(path, f"case: log line {line[:50]!r} is not a dated one-liner (`- YYYY-MM-DD: what happened (source)`)", "warn")
+        wraps = data.get("wraps")
+        for w in wraps if isinstance(wraps, list) else [wraps] if wraps else []:
+            m = WIKILINK_RE.fullmatch(str(w).strip())
+            found = resolve(m.group(2).split("|")[0].split("#")[0], files, path)[0] if m else None
+            if found not in cases:
+                rep.add(path, f"case: wraps {w!r}, which is no case (a note with an owner and a `{CASE_LOG}`)", "warn")
+            elif link_names(notes[found].get("owner")) == names:
+                rep.add(path, "case: wraps a case of its own owner; a wrapper asks its owner about someone else's case", "warn")
+        if log_base and vault:
+            old = subprocess.run(["git", "-C", vault, "show", f"{log_base}:./{path}"], capture_output=True, text=True,
+                                 encoding="utf-8")
+            if old.returncode == 0 and CASE_LOG in old.stdout.split("\n"):
+                before = case_parts(old.stdout)[1]
+                if log[:len(before)] != before:
+                    rep.add(path, f"case: a log line {log_base} has was changed, moved or removed; the log is append-only: "
+                                  "restore it and add a new line at the end", "warn")
+
+
 def check_canvas(path, text, files, rep):
     try:
         data = json.loads(text)
@@ -600,6 +677,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("vault")
     ap.add_argument("--all-errors", action="store_true")
+    ap.add_argument("--log-base", metavar="REV", help="a git revision whose case log lines must be kept unchanged")
     args = ap.parse_args()
     vault = os.path.abspath(args.vault)
 
@@ -648,6 +726,7 @@ def main():
     check_wait_views(base_data, rep)
     check_waits(notes, base_data, parsed, files, rep)
     check_plain_links(notes, files, rep)
+    check_cases(notes, texts, files, rep, args.log_base, vault)
     check_diagram_copies(parsed, rep)
 
     for key, kinds in sorted(prop_types.items()):

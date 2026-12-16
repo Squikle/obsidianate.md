@@ -160,6 +160,38 @@ Formulas supply icons and orderings (see [bases.md](bases.md#patterns)). Keep 4�
 
 **One note per view.** Give each view a note in `views/` named by its question ("Risks that block the most services"), holding one sentence on how to read it and `![[Risks.base#…]]`. The sidebar then reads like a menu, and the formulas stay in one `.base` file. Splitting views into separate `.base` files would copy every formula into each.
 
+## Cases: one person each
+
+When work passes between people (asks, hand-offs, follow-ups), model each person's part as its own **case**: a note with one `owner`, holding one action or question for that person. Two people acting means two cases, linked by `held_by` (who waits on whom). A case table then reads per person, and nobody opens their case to find someone else's to-do in it.
+
+```markdown
+---
+owner: "[[Mira Thorne]]"
+what: "should the branch open on Sundays?"
+done: false
+---
+# C-07 Sunday opening
+
+Should the new branch open on Sundays?
+- **Yes:** the rota gains a Sunday shift from March.
+- **No:** it opens six days, as planned.
+- **Details:** [[#Details]], below the log.
+
+## Log
+
+- 2026-12-14: put to her at the staff meeting (minutes, item 4).
+- 2026-12-16: she asked for the footfall numbers first.
+
+## Details
+
+The reasons, the example and the links: written once, here.
+```
+
+- **The top is for the owner, and cheap to read:** at most 6 lines above `## Log`. The first line and `what` are the question or the action itself, never the owner's name and never "ask <owner>": "Should the branch open on Sundays?", not "ask Mira about Sundays". Then what each answer starts, a screenshot when one makes the question clear, and a link to the details.
+- **The log is append-only:** dated one-liners, newest last, each with its source (a message, a meeting, a merge). A line is never rewritten, moved or deleted; a correction is a new line. Only the top and the frontmatter change, to stay current, so a reader sees the state at the top and the history below.
+- **A wrapper** is the shape for "may I ask that party?". The approver's case holds only the question (`Are you OK with Joss asking the council whether …?`), what yes and no start, why it is theirs, and `wraps: "[[C-06 …]]"`, the case it asks about. The details live once, in the wrapped case; the wrapper never copies them.
+- **A resolved case moves to an `Archive/` folder** with its file name and id. It is never deleted, because links and the changelog point at it, and moving is as cheap. Views and owner pages filter on the open folder (`file.inFolder("cases/Open")`); a `Closed` view reads the archive.
+
 ## Optional extras
 
 - **Canvas:** a board with one group per enum value and file cards coloured by state. Worth it when the spatial grouping says something that a table doesn't. See [canvas.md](canvas.md).

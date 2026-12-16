@@ -133,6 +133,58 @@ class WaitsOnYou(unittest.TestCase):
                     self.assertIn(phrase, line)
 
 
+class Cases(unittest.TestCase):
+    """A case is one person's: a short top written for them, an append-only log, the archive once done."""
+
+    TOP = "Should the branch open on Sundays?\n\n- **Yes:** the rota gains a shift.\n- **No:** it stays closed.\n"
+    LOG = "\n## Log\n\n- 2026-12-16: put to her at the staff meeting.\n"
+
+    def case(self, fm, body):
+        return f"---\nowner: \"[[Mira Thorne|Mira]]\"\n{fm}\n---\n# C-01 Sunday opening\n\n{body}"
+
+    def test_shape(self):
+        cases = [
+            # (case, the case note's path, extra frontmatter, its body, warnings expected, a text each one holds)
+            ("a short top for its owner", "cases/C-01.md", 'done: false', self.TOP + self.LOG, 0, None),
+            ("`what` names its owner", "cases/C-01.md", 'done: false\nwhat: "Mira picks the hours"', self.TOP + self.LOG, 1,
+             "names its owner"),
+            ("the first line asks someone", "cases/C-01.md", "done: false", "Ask the council about Sundays.\n" + self.LOG, 1,
+             "starts with 'ask'"),
+            ("seven lines above the log", "cases/C-01.md", "done: false", "a\nb\nc\nd\ne\nf\ng\n" + self.LOG, 1, "7 lines above"),
+            ("a log line with no date", "cases/C-01.md", "done: false", self.TOP + "\n## Log\n\n- asked her\n", 1, "dated one-liner"),
+            ("wraps a note that is no case", "cases/C-01.md", 'done: false\nwraps: "[[Mira Thorne]]"', self.TOP + self.LOG, 1,
+             "is no case"),
+            ("a done case outside the archive", "cases/C-01.md", "done: true", self.TOP + self.LOG, 1, "Archive/"),
+            ("a done case in the archive", "cases/Archive/C-01.md", "done: true", self.TOP + self.LOG, 0, None),
+            ("a note with no log is no case", "cases/C-01.md", 'done: true\nwhat: "Mira picks"', "Ask Mira.\n", 0, None),
+        ]
+        for case, path, fm, body, count, text in cases:
+            with self.subTest(case):
+                lines, _ = run_lines({path: self.case(fm, body), "people/Mira Thorne.md": "# Mira Thorne\n"})
+                warns = [line for line in lines if " case: " in line]
+                self.assertEqual(len(warns), count, lines)
+                for line in warns:
+                    self.assertIn(text, line)
+
+    def test_log_base(self):
+        """With --log-base, a log line the base revision has is never rewritten."""
+        for case, new_log, count in [("a line added", "- 2026-12-16: a\n- 2026-12-17: b\n", 0),
+                                     ("a line rewritten", "- 2026-12-16: a, edited\n", 1)]:
+            with self.subTest(case), tempfile.TemporaryDirectory() as vault:
+                path = os.path.join(vault, "C-01.md")
+                git = ["git", "-C", vault, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+                for log, commit in (("- 2026-12-16: a\n", True), (new_log, False)):
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(self.case("done: false", self.TOP + "\n## Log\n\n" + log))
+                    if commit:
+                        subprocess.run(["git", "init", "-q", vault], check=True)
+                        subprocess.run(git + ["add", "."], check=True)
+                        subprocess.run(git + ["commit", "-q", "-m", "x"], check=True)
+                p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, vault, "--log-base", "HEAD"], capture_output=True,
+                                   text=True, encoding="utf-8")
+                self.assertEqual(len([l for l in p.stdout.splitlines() if "append-only" in l]), count, p.stdout)
+
+
 class PlainLinks(unittest.TestCase):
     """Whatever can be a link is a link: a property that holds links holds no plain names."""
 
