@@ -27,7 +27,7 @@ flowchart LR
 
   P -->|1 call| B
   A -.->|2 read or later| S
-  B ==>|E1 escalation| X
+  B ==>|N1 last resort| X
 
   class A,B internal-link
 ```

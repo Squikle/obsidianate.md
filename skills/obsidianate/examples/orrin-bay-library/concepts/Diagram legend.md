@@ -10,7 +10,7 @@ One legend for every Mermaid diagram, embedded in a collapsed callout under each
 |---|---|---|
 | Stadium `([ ])` | A person outside the team | purple |
 | Rounded `( )` | A team member who acts | orange |
-| Box `[ ]` | A task or decision; opens its note | blue |
+| Box `[ ]` | A step or a note | blue |
 | Cylinder `[( )]` | A store of things | green |
 | Hexagon `{{ }}`, dashed edge | Someone outside the library | grey |
 
@@ -18,7 +18,7 @@ One legend for every Mermaid diagram, embedded in a collapsed callout under each
 |---|---|
 | Solid | A call or a hand-over |
 | Dotted | A read, or something that arrives later |
-| Thick | An escalation to someone with authority |
+| Thick | A last resort, when the usual path has failed |
 
 Sequence diagrams use the same five colours, one box per kind:
 
@@ -26,7 +26,7 @@ Sequence diagrams use the same five colours, one box per kind:
 |---|---|
 | purple | a person outside the team |
 | orange | the team |
-| blue | notes and steps |
+| blue | notes, slips and other steps |
 | green | stores |
 | grey | outside the library |
 
@@ -40,4 +40,4 @@ Sequence diagrams use the same five colours, one box per kind:
 
 A step table under a sequence diagram is keyed by the automatic number. Diagram notes are numbered as a zoom series: `1a`, `1b` show the structure, `2a`, `2b` show a flow step by step. Each title is a question, with its one-line answer under it.
 
-Labels: `1` to `9` are the main flow in order; a letter and a number (`L1`, `E1`) is a side flow, one letter per flow. A boxed or rounded node with a note opens that note.
+Labels: `1` to `9` are the main flow in order; a letter and a number (`N1`) is a side flow, one letter per flow. A node whose text is a note's name opens that note.

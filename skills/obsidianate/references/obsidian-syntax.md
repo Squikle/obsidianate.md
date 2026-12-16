@@ -99,10 +99,10 @@ Draw concepts and flows, not official text. A requirement, a decision's wording 
 Use one style for every diagram in a vault, so a legend explains them all and a reader learns it once.
 
 - **One `classDef` per node kind,** one colour per kind at low alpha (`fill:#3b82f633,stroke:#3b82f6`: the fill is the colour with `33` appended, the stroke is solid). Anything outside the project's control gets a dashed stroke (`stroke-dasharray:4 3`).
-- **One shape per kind:** person a stadium `([ ])`, external a hexagon `{{ }}`, actor (a role or a model) rounded `( )`, store a cylinder `[( )]`, step or code a box `[ ]`.
+- **One shape per kind:** person a stadium `([ ])`, external a hexagon `{{ }}`, actor (a person or a role on the team) rounded `( )`, store a cylinder `[( )]`, step or code a box `[ ]`.
 - **A `subgraph` per boundary** (a team, a machine, a phase).
-- **Numbered edge labels per flow:** `|1 ask|`, `|2 route|` for the main flow; a letter prefix for each side flow (`L1`, `C1`), one letter per flow.
-- **Arrow means something:** solid `-->` a call or hand-over, dotted `-.->` a read or something async, thick `==>` an escalation.
+- **Numbered edge labels per flow:** `|1 ask|`, `|2 check|` for the main flow; a letter prefix for each side flow (`L1`, `C1`), one letter per flow.
+- **Arrow means something:** solid `-->` a call or hand-over, dotted `-.->` a read or something async, thick `==>` a last resort.
 - **Close with** `class A,B,C internal-link`, listing only nodes whose text equals a note's name, so each one opens its note.
 - **Put the legend in one note** and embed it in a collapsed callout under each diagram: `> [!info]- Legend: colours and arrows` then `> ![[Diagram legend]]`.
 
@@ -111,7 +111,7 @@ Use one style for every diagram in a vault, so a legend explains them all and a 
 - **`autonumber`, and one `box rgba(R,G,B,0.2) kind` per node kind,** with the colours of the flowchart's `classDef`s at alpha 0.2.
 - **Arrows:** solid `->>` a call, dashed `-->>` a read, a status that updates by itself or a reply that comes later; a self-call (`A->>A`) for a check or decision; `opt` for a step that happens only sometimes, `alt` / `else` for two cases.
 - **A step table under it, keyed by the automatic number:** `| # | Step | Detail |`, one row per step that needs words (a range such as `2-3` is fine), with links to the notes it names. Skip steps that need no words.
-- **A zoom series:** number the notes `1a`, `1b` for structure (who talks to the system, which parts handle it) and `2a`, `2b` for flows, and end a diagram's intro with a link to the next one.
+- **A zoom series:** number the notes `1a`, `1b` for structure (who is involved, where things are kept) and `2a`, `2b` for flows, and end a diagram's intro with a link to the next one.
 - **Each title is a question with its one-line answer under it.** The file name is the title without the question mark.
 - **A proposed or replaced diagram says so:** `status: proposed` with a warning callout, or `status: superseded` kept beside its successor "for comparison".
 
