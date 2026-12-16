@@ -1,112 +1,289 @@
 /*
- * vault-style.css: an optional, neutral look for a vault this skill builds. Lines on every table, in notes,
- * callouts and Bases views; owner and status cells as pills; a checked "blocked" cell in red; H2 rules; Mermaid
- * diagrams centred in a frame. Backgrounds stay the theme's own, in light and dark mode. It only adds: without it
- * every note reads the same. What it styles: the obsidianate skill's references/vault-style.md.
+ * vault-style.css: a drop-in look for any Obsidian vault, light and dark. It names no property, note or folder.
+ * It sets the palette and accent through Obsidian's own variables and styles the app frame, links, headings,
+ * callouts, tables and Bases tables (a hairline under each row), every tag and list-property pill (small, with its
+ * x on its line), checkboxes and Mermaid figures. A vault's own snippet builds on its --vs-* variables: the
+ * obsidianate skill's references/vault-style.md, "A vault's own style".
+ * Each mode has its own values; every text colour reads 4.5:1 or better on its ground.
  */
 
-body.theme-light {
-  --vs-panel: #f6f7f9;
-  --vs-line: #c9ced6;
-  --vs-line-strong: #8f98a6;
-  --vs-head: #34408a;
-  --vs-accent: #1a58ab;
-  --vs-slate: #475569;
-  --vs-amber: #8a5100;
-  --vs-red: #b42318;
+/*
+ * ---- Tokens, one colour per job ----
+ * page, side (the frame), panel (code), header (table headers), band (Bases group headings); info, warn, good and bad
+ * backgrounds for callouts; line and line-strong hairlines; text, muted, faint; accent (links) and accent-fill
+ * (buttons, checkboxes) with on-accent on it; head (headings); green (code), warn, red; slate and cat-1 to cat-3 for
+ * pills, mixed into the page by fill; red-box and on-red for a vault's own alert boxes.
+ * The blocks match body with no weight (:where), so a vault's own snippet overrides a token with body.theme-dark
+ * or body.theme-light, whichever file loads first: Obsidian loads snippets in file-name order.
+ */
+
+/* Light: OpenCode's theme colours (github.com/sst/opencode, packages/tui/src/theme/assets/opencode.json):
+   a white and light grey ground, an orange accent, purple headings, green code. */
+body:where(.theme-light) {
+  --vs-page: #ffffff;
+  --vs-side: #fafafa;
+  --vs-panel: #f5f5f5;
+  --vs-header: #f5f5f5;
+  --vs-band: #f5f5f5;
+  --vs-info-bg: #f5f5f5;
+  --vs-warn-bg: #f5f5f5;
+  --vs-good-bg: #f5f5f5;
+  --vs-bad-bg: #f5f5f5;
+  --vs-line: #ebebeb;
+  --vs-line-strong: #e1e1e1;
+  --vs-text: #222222;
+  --vs-muted: #5c5c5c;
+  --vs-faint: #ababab;
+  --vs-accent: #a8520a;
+  --vs-accent-fill: #d68c27;
+  --vs-on-accent: #1a1a1a;
+  --vs-head: #7b5bb6;
+  --vs-green: #276e3e;
+  --vs-warn: #a8520a;
+  --vs-red: #b8303a;
+  --vs-slate: #5c5c5c;
+  --vs-cat-1: #6e4fad;
+  --vs-cat-2: #b02e6a;
+  --vs-cat-3: #276e3e;
+  --vs-red-box: #d1383d;
+  --vs-on-red: #ffffff;
   --vs-fill: 12%;
+  --accent-h: 35;
+  --accent-s: 69%;
+  --accent-l: 50%;
 }
 
+/* Dark: a near-black neutral ground, a soft peach accent, purple headings, green code. */
+body:where(.theme-dark) {
+  --vs-page: #141414;
+  --vs-side: #0f0f0f;
+  --vs-panel: #1e1e1e;
+  --vs-header: #1e1e1e;
+  --vs-band: #1e1e1e;
+  --vs-info-bg: #1e1e1e;
+  --vs-warn-bg: #1e1e1e;
+  --vs-good-bg: #1e1e1e;
+  --vs-bad-bg: #1e1e1e;
+  --vs-line: #262626;
+  --vs-line-strong: #303030;
+  --vs-text: #dadada;
+  --vs-muted: #b3b3b3;
+  --vs-faint: #666666;
+  --vs-accent: #fab283;
+  --vs-accent-fill: #fab283;
+  --vs-on-accent: #1a1a1a;
+  --vs-head: #9d7cd8;
+  --vs-green: #7fd88f;
+  --vs-warn: #f5a742;
+  --vs-red: #f08a92;
+  --vs-slate: #a3a3a3;
+  --vs-cat-1: #b29bf0;
+  --vs-cat-2: #ee8fb4;
+  --vs-cat-3: #7fd88f;
+  --vs-red-box: #d1383d;
+  --vs-on-red: #ffffff;
+  --vs-fill: 16%;
+  --accent-h: 24;
+  --accent-s: 93%;
+  --accent-l: 75%;
+}
+
+/* ---- Ground, text and accent: Obsidian's own variables, so the whole app takes the palette. ---- */
+body.theme-light,
 body.theme-dark {
-  --vs-panel: #242528;
-  --vs-line: #43474f;
-  --vs-line-strong: #6b727d;
-  --vs-head: #a5b4fc;
-  --vs-accent: #7fb0ff;
-  --vs-slate: #a9b4c4;
-  --vs-amber: #e8b05c;
-  --vs-red: #ff8a80;
-  --vs-fill: 18%;
+  --background-primary: var(--vs-page);
+  --background-primary-alt: var(--vs-band);
+  --background-secondary: var(--vs-side);
+  --background-secondary-alt: var(--vs-panel);
+  --background-modifier-border: var(--vs-line-strong);
+  --titlebar-background: var(--vs-side);
+  --titlebar-background-focused: var(--vs-side);
+  --tab-container-background: var(--vs-side);
+  --ribbon-background: var(--vs-side);
+  --ribbon-background-collapsed: var(--vs-page);
+  --status-bar-background: var(--vs-side);
+  --text-normal: var(--vs-text);
+  --text-muted: var(--vs-muted);
+  --text-faint: var(--vs-faint);
+
+  --interactive-accent: var(--vs-accent-fill);
+  --interactive-accent-hover: color-mix(in srgb, var(--vs-accent-fill) 85%, var(--vs-page));
+  --text-on-accent: var(--vs-on-accent);
+  --text-accent: var(--vs-accent);
+  --text-accent-hover: var(--vs-accent);
+  --text-selection: color-mix(in srgb, var(--vs-accent-fill) 25%, transparent);
+
+  --link-color: var(--vs-accent);
+  --link-color-hover: var(--vs-accent);
+  --link-external-color: var(--vs-accent);
+  --link-external-color-hover: var(--vs-accent);
+  --link-unresolved-color: var(--vs-accent);
+  --link-unresolved-opacity: 0.6;
+  --link-unresolved-decoration-style: dotted;
+  --list-marker-color: var(--vs-accent);
+
+  --h1-color: var(--vs-head);
+  --h2-color: var(--vs-head);
+  --h3-color: var(--vs-head);
+  --h4-color: var(--vs-head);
+  --inline-title-color: var(--vs-text);
+  --code-normal: var(--vs-green);
+  --code-background: var(--vs-panel);
+  --hr-color: var(--vs-line-strong);
+  --hr-thickness: 1px;
 }
 
-/* Tables: a line under every row and between columns. */
+/* The frame (ribbon, side panes, tab, title and status bars) is opaque in both modes: a see-through window never greys it. */
+body.is-translucent:not(.is-fullscreen) :is(.app-container, .titlebar, .workspace-ribbon, .workspace-split.mod-sidedock) {
+  background-color: var(--vs-side);
+}
+
+/* ---- Links: the link colour, never the text's, with a soft underline in the same colour. ---- */
+:is(.markdown-rendered, .markdown-source-view, .bases-view, .metadata-container) :is(.internal-link, .external-link) {
+  text-decoration-color: color-mix(in srgb, var(--vs-accent) 45%, transparent);
+  text-underline-offset: 0.15em;
+}
+
+/* A paragraph's opening bold words, the lead-in such as **Why:**, take the heading colour, so only links wear the link colour. */
+.markdown-preview-view .el-p > p > strong:first-child {
+  color: var(--vs-head);
+}
+
+/* ---- Tables, in notes and in Bases views: a hairline under every row, a quiet header, no column lines. ---- */
 body {
   --table-border-width: 1px;
   --table-border-color: var(--vs-line);
   --table-header-border-color: var(--vs-line-strong);
-  --table-header-background: var(--vs-panel);
-  --table-header-color: var(--text-muted);
+  --table-header-background: var(--vs-header);
+  --table-header-color: var(--vs-muted);
   --table-header-weight: 600;
-  --table-row-background-hover: color-mix(in srgb, var(--vs-accent) 5%, transparent);
+  --table-row-background-hover: color-mix(in srgb, var(--vs-accent-fill) 5%, transparent);
+
   --bases-table-border-color: var(--vs-line);
   --bases-table-row-border-width: 1px;
-  --bases-table-column-border-width: 1px;
-  --bases-table-header-background: var(--vs-panel);
-  --bases-table-header-color: var(--text-muted);
-  --h2-color: var(--vs-head);
+  --bases-table-column-border-width: 0px;
+  --bases-table-header-background: var(--vs-header);
+  --bases-table-header-color: var(--vs-muted);
+}
+
+.markdown-rendered :is(th, td),
+.markdown-source-view.mod-cm6 .cm-table-widget :is(th, td) {
+  border-left-width: 0;
+  border-right-width: 0;
+}
+
+.markdown-rendered th,
+.markdown-source-view.mod-cm6 .cm-table-widget th {
+  font-size: 0.85em;
+}
+
+.markdown-rendered tr,
+.bases-tr {
+  transition: background-color 120ms ease-out;
+}
+
+.bases-group-heading {
+  background-color: var(--vs-band);
 }
 
 /*
- * Inside a callout the theme derives table lines from --callout-color with color-mix(). An RGB triple there
- * makes the mix invalid and drops the lines, so set full colours only, and the line colour itself.
+ * ---- Pills: tags and every list property's values, small and square-cornered; the x stays on the pill's line.
+ * A value pill is slate, a link pill the link colour; a vault's own snippet colours one by setting --vs-pill.
  */
+body {
+  --tag-radius: 4px;
+  --tag-padding-x: 0.65em;
+  --tag-padding-y: 0.1em;
+  --tag-color: var(--vs-accent);
+  --tag-color-hover: var(--vs-accent);
+  --tag-background: color-mix(in srgb, var(--vs-accent-fill) var(--vs-fill), var(--vs-page));
+  --tag-background-hover: color-mix(in srgb, var(--vs-accent-fill) calc(var(--vs-fill) * 1.6), var(--vs-page));
+  --tag-border-width: 0;
+}
+
+body .multi-select-container .multi-select-pill:not(:has(.tag)) {
+  --pill-radius: 4px;
+  --pill-padding-x: 0.65em;
+  --pill-padding-y: 0.1em;
+  --pill-color: var(--vs-pill, var(--vs-slate));
+  --pill-color-remove: var(--vs-faint);
+  --pill-background: color-mix(in srgb, var(--vs-pill, var(--vs-slate)) var(--vs-fill), var(--vs-page));
+  --pill-background-hover: color-mix(in srgb, var(--vs-pill, var(--vs-slate)) calc(var(--vs-fill) * 1.6), var(--vs-page));
+  --pill-border-width: 0;
+}
+
+/* A pill that is a link takes the link colour; set --vs-pill on it, or on its property, to colour it. */
+body .multi-select-container .multi-select-pill:has(> .internal-link) {
+  --pill-color: var(--vs-pill, var(--vs-accent));
+  --pill-background: color-mix(in srgb, var(--vs-pill, var(--vs-accent-fill)) var(--vs-fill), var(--vs-page));
+  --pill-background-hover: color-mix(in srgb, var(--vs-pill, var(--vs-accent-fill)) calc(var(--vs-fill) * 1.6), var(--vs-page));
+}
+
+body .multi-select-pill > .multi-select-pill-content.internal-link {
+  color: var(--pill-color);
+  text-decoration: none;
+}
+
+/* ---- Checkboxes: the accent box with a tick that reads on it. ---- */
+body {
+  --checkbox-color: var(--vs-accent-fill);
+  --checkbox-color-hover: var(--vs-accent-fill);
+  --checkbox-marker-color: var(--vs-on-accent);
+  --checkbox-border-color: var(--vs-muted);
+}
+
+/* ---- Callouts: a framed panel tinted by kind, its colour on the left edge; never an RGB triple. ---- */
 .callout {
   --callout-blend-mode: normal;
   --table-border-color: var(--vs-line);
   --bases-table-border-color: var(--vs-line);
+  border: 1px solid var(--vs-line);
+  border-left: 3px solid var(--callout-color);
+  border-radius: 6px;
+  background-color: var(--vs-callout-bg, var(--vs-info-bg));
 }
 
 .callout[data-callout="info"],
-.callout[data-callout="note"] {
-  --callout-color: var(--vs-accent);
+.callout[data-callout="note"],
+.callout[data-callout="important"],
+.callout[data-callout="abstract"],
+.callout[data-callout="question"] {
+  --callout-color: var(--vs-head);
 }
 
-.callout[data-callout="warning"] {
-  --callout-color: var(--vs-amber);
+.callout[data-callout="warning"],
+.callout[data-callout="caution"] {
+  --callout-color: var(--vs-warn);
+  --vs-callout-bg: var(--vs-warn-bg);
 }
 
-.markdown-rendered th {
-  font-size: 0.85em;
+.callout[data-callout="tip"],
+.callout[data-callout="success"],
+.callout[data-callout="check"],
+.callout[data-callout="done"] {
+  --callout-color: var(--vs-green);
+  --vs-callout-bg: var(--vs-good-bg);
 }
 
-.bases-group-heading {
-  background-color: var(--vs-panel);
+.callout[data-callout="danger"],
+.callout[data-callout="error"],
+.callout[data-callout="bug"],
+.callout[data-callout="failure"] {
+  --callout-color: var(--vs-red);
+  --vs-callout-bg: var(--vs-bad-bg);
 }
 
-/* Owner and status values as pills, so the eye finds them before the prose. */
-.bases-td:is([data-property$="owner"], [data-property$="status"]) :is(a.internal-link, .bases-rendered-value) {
-  display: inline-block;
-  padding: 0 0.5em;
-  border-radius: 999px;
-  font-size: 0.85em;
-  line-height: 1.5;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--vs-slate);
-  background-color: color-mix(in srgb, var(--vs-slate) var(--vs-fill), var(--background-primary));
+/* ---- Mermaid: a centred, framed figure that shrinks to fit and never scrolls unless it must. ---- */
+.mermaid {
+  --mermaid-text-color: var(--vs-text);
+  --mermaid-line-color: var(--vs-faint);
+  --mermaid-border-color: var(--vs-line-strong);
+  --mermaid-surface: var(--vs-panel);
+  --mermaid-radius: 6px;
 }
 
-/* A checked "blocked" checkbox fills its cell red. */
-.bases-td[data-property$="blocked"] {
-  justify-content: center;
-}
-
-.bases-td[data-property$="blocked"]:has(input[type="checkbox"]:checked) {
-  --checkbox-color: var(--vs-red);
-  background-color: color-mix(in srgb, var(--vs-red) var(--vs-fill), var(--background-primary));
-}
-
-.markdown-rendered h2 {
-  padding-bottom: 0.2em;
-  border-bottom: 1px solid var(--vs-line-strong);
-}
-
-/* Mermaid: centred in a frame, shrunk to the note's width and 720px tall, never cropped. */
 .markdown-rendered .mermaid,
 .markdown-source-view.mod-cm6 .cm-embed-block > .mermaid {
-  --mermaid-text-color: var(--text-normal);
-  --mermaid-line-color: var(--vs-line-strong);
-  --mermaid-border-color: var(--vs-line);
   width: fit-content;
   max-width: 100%;
   margin: 1em auto;
@@ -122,4 +299,17 @@ body {
   height: auto;
   max-width: 100%;
   max-height: 720px;
+}
+
+/* The italic caption under a diagram. */
+.markdown-preview-view .el-pre:has(.mermaid) + .el-p > p > em:only-child {
+  color: var(--vs-muted);
+  font-size: 0.9em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .markdown-rendered tr,
+  .bases-tr {
+    transition-duration: 0ms;
+  }
 }
