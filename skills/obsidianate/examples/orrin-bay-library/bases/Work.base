@@ -80,6 +80,26 @@ views:
       file.name: 300
       note.what: 420
   - type: table
+    name: Waiting on you
+    filters:
+      and:
+        - formula.blocker_owner.contains(this)
+        - owner != this
+        - "!done"
+    order:
+      - formula.kind
+      - file.name
+      - what
+      - owner
+      - formula.waiting_for
+      - formula.blocker_owner
+    sort:
+      - property: file.name
+        direction: ASC
+    columnSize:
+      file.name: 300
+      note.what: 420
+  - type: table
     name: Tasks
     filters:
       and:

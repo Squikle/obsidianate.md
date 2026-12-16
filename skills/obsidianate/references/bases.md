@@ -154,10 +154,29 @@ views:
       and:
         - owner == this
         - "!done"
-    order: [file.name, what, formula.status, formula.waiting_for, asked]
+    order: [file.name, what, formula.status, formula.waiting_for, formula.blocker_owner, asked]
 ```
 
 The owner notes share one shape (`owner_name`, `short`, the embed), so a new owner is a copy of one.
+
+**Who waits on you.** A wait is lost when only the waiter sees it: the blocker's owner must see it on their own page. Every view that shows what a row waits on also shows who owns each blocker, and each owner's note embeds a second view, `Waiting on you`, of the open items whose open blockers they own:
+
+```yaml
+formulas:
+  waiting_for: list(waits_on).filter(!value.asFile().properties.done)
+  blocker_owner: list(waits_on).filter(!value.asFile().properties.done).map(value.asFile().properties.owner)
+views:
+  - type: table
+    name: "Waiting on you"
+    filters:
+      and:
+        - formula.blocker_owner.contains(this)
+        - owner != this
+        - "!done"
+    order: [file.name, what, owner, formula.waiting_for, formula.blocker_owner]
+```
+
+The formulas read one link deep. When an item waits on an item that itself waits, the one to chase is the open item at the chain's end: let the generator follow the wait lists to it and write it on the waiting item (`blockers`, one link per end with its owner in the alias, and `blocker_owners`), then filter on `list(blocker_owners).contains(this)`. The generator warns on a ticked `blocked` with no wait list, a wait on a closed or missing note, a chain that comes back on itself and one that ends only on the item's own owner (it waits on nobody else).
 
 **Counts that read other notes stay live.** `link.asFile().properties` returns the linked note's properties, typed the same way as the row's own (link strings become links, so `.asFile()` chains). Filters nest: the inner `value` shadows the outer one, and the receiver of the inner `filter` is evaluated with the outer `value`. Services that wait on this decision alone:
 
@@ -193,7 +212,7 @@ views:
     filters:
       and:
         - file.path == this.file.path
-    order: [formula.status, formula.waiting_for, owners]
+    order: [formula.status, formula.waiting_for, formula.blocker_owner, owners]
 ```
 
 **Count of linked items:** count forward links (`list(affects).length`) rather than backlinks. `file.backlinks` is slow and does not refresh when the vault changes.

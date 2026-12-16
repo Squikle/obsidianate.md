@@ -52,6 +52,7 @@ A small model should answer each question from this page and at most two more no
 | An id plus words in every name; every id is a link | `tasks/`, `decisions/` |
 | State in properties, a `what` line, an `Agent rule` line | [[T-03 Fit the shelving in the reading room]], [[D-03 Fines at Eastside]] |
 | One note per owner, grouped by who acts next | [[Joss Alder]], the `This owner` view in `bases/Work.base` |
+| Each owner sees what waits on them | [[Joss Alder]], the `Waiting on you` view in `bases/Work.base` |
 | Live status, waits on, unblocks N, blocker's owner | `bases/Work.base` |
 | Decisions with the options not taken | [[D-01 Open six days and close on Mondays]] |
 | Raw archive with a short summary beside it | [[M-01 Footfall by day at the main branch]] |

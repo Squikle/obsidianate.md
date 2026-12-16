@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids.
+"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits.
 
 Usage:
   python3 check_vault.py VAULT [--all-errors]
@@ -32,6 +32,12 @@ FORMULA_REF_RE = re.compile(r"formula\.([A-Za-z_][A-Za-z0-9_]*)")
 # Text outside the links of a property value, in words, up to which it reads as a label (an icon, a word, separators)
 # meant to be a link; longer text is a sentence and stays text.
 LINK_LABEL_WORDS = 3
+WAIT_KEYS = ("waits_on", "held_by")  # the properties that list what a note waits on
+# A filter or column about waits: a wait list, a derived one (`waiting_for`) or a written one (`blocker_owners`).
+# The checkbox `blocked` says that a note waits, not on what, so it does not count.
+WAIT_WORD_RE = re.compile(r"wait|held_by|blocked_by|blocker")
+# Written by a generator at a wait chain's end: each link carries its owner (`blockers`) or is the owner (`blocker_owners`).
+WAIT_OWNER_KEYS = ("blockers", "blocker_owners")
 YAML_ANCHOR_RE = re.compile(r"^\s*(?:-\s+)*(?:[^\s'\"#&*][^:#\n]*:\s+)?[&*][A-Za-z0-9_][\w-]*(?:\s|$)", re.M)
 
 
@@ -277,7 +283,7 @@ def label_beside_link(value):
     return len(re.findall(r"[^\s,;·/()]+", rest)) <= LINK_LABEL_WORDS
 
 
-def check_frontmatter(path, fm, rep, prop_types, ids=None):
+def check_frontmatter(path, fm, rep, prop_types, ids=None, notes=None):
     for i, line in enumerate(fm.split("\n"), start=2):
         if re.match(r"^\s*(-\s+|[\w-]+:\s+)\[\[", line):
             rep.add(path, f"frontmatter line {i}: unquoted wikilink is read as a nested list; quote it: \"[[...]]\"")
@@ -290,6 +296,8 @@ def check_frontmatter(path, fm, rep, prop_types, ids=None):
     if not isinstance(data, dict):
         rep.add(path, "frontmatter is not a key/value map")
         return ""
+    if notes is not None:
+        notes[path] = data
     for key, value in data.items():
         kind = "list" if isinstance(value, list) else "empty" if value is None else type(value).__name__
         if isinstance(value, dict):
@@ -310,7 +318,7 @@ def check_frontmatter(path, fm, rep, prop_types, ids=None):
     return "\n".join(walk_strings(data))
 
 
-def check_base(path, text, rep, label=""):
+def check_base(path, text, rep, label="", store=None):
     where = f"{label}: " if label else ""
     data, err = yaml_load(text)
     if err:
@@ -321,6 +329,8 @@ def check_base(path, text, rep, label=""):
     if not isinstance(data, dict):
         rep.add(path, f"{where}base is not a YAML map")
         return None
+    if store is not None:
+        store[path] = data
     formulas = set((data.get("formulas") or {}).keys())
     for ref in sorted(set(FORMULA_REF_RE.findall(text))):
         if ref not in formulas:
@@ -365,6 +375,113 @@ def check_base(path, text, rep, label=""):
     if dupes:
         rep.add(path, f"{where}duplicate view names {sorted(dupes)}; embeds by view name are ambiguous")
     return names
+
+
+def wait_links(data, files, here):
+    """The notes a note's wait lists name, resolved like Obsidian."""
+    out = []
+    for key in WAIT_KEYS:
+        value = data.get(key) or []
+        for item in value if isinstance(value, list) else [value]:
+            for m in WIKILINK_RE.finditer(str(item)):
+                found, _ = resolve(m.group(2).split("|")[0].split("#")[0].strip(), files, here)
+                if found and found not in out:
+                    out.append(found)
+    return out
+
+
+def view_reads_waits(text, formulas):
+    """Whether a filter or column, with the formulas it names, reads a wait list."""
+    return bool(WAIT_WORD_RE.search(text + " " + " ".join(str(formulas.get(r, "")) for r in FORMULA_REF_RE.findall(text))))
+
+
+def wait_column(col, formulas):
+    """'waits' for a column of the blockers, 'owners' for one of their owners, else None."""
+    name = col[5:] if col.startswith("note.") else col
+    if name in WAIT_OWNER_KEYS:
+        return "owners"
+    if name in WAIT_KEYS:
+        return "waits"
+    expr = str(formulas.get(col[8:], "")) if col.startswith("formula.") else ""
+    if not re.match(r"\s*list\((" + "|".join(WAIT_KEYS) + r")\)", expr) or ".length" in expr:
+        return None  # a count or a status reads the waits but does not list them
+    return "owners" if "owner" in expr else "waits"
+
+
+def check_wait_views(bases, rep):
+    """A view that lists what a row waits on also shows who owns each blocker, so a reader knows whom to chase."""
+    for path, data in sorted(bases.items()):
+        formulas = data.get("formulas") or {}
+        for v in data.get("views") or []:
+            cols = [str(c) for c in (v.get("order") or [])] if isinstance(v, dict) else []
+            kinds = {c: wait_column(c, formulas) for c in cols}
+            waits = [c for c, k in kinds.items() if k == "waits"]
+            if waits and "owners" not in kinds.values():
+                rep.add(path, f"view '{v.get('name')}' shows what a row waits on ({waits[0]}) but not who owns it; "
+                              "add a column of the blockers' owners", "warn")
+
+
+def check_waits(notes, bases, parsed, files, rep):
+    """Every open wait names what it waits on, never itself, and the blocker's owner sees it on their own page.
+
+    A note waits through its wait lists (`waits_on`, `held_by`); a ticked `blocked` with no wait list names nothing.
+    The owner of an open note that another owner's open note waits on must embed a view whose filter reads a wait list
+    and the embedding note (`this`).
+    """
+    def is_open(path):
+        return path in notes and notes[path].get("done") is not True
+
+    edges = {p: [w for w in wait_links(d, files, p) if is_open(w)] for p, d in notes.items() if is_open(p)}
+    for path, data in sorted(notes.items()):
+        if is_open(path) and data.get("blocked") is True and not wait_links(data, files, path):
+            rep.add(path, f"blocked, but names nothing it waits on; list it in {WAIT_KEYS[0]}, or untick blocked", "warn")
+
+    state, reported = {}, set()
+
+    def visit(path, stack):
+        state[path] = "open"
+        for nxt in edges.get(path, []):
+            if state.get(nxt) == "open":
+                loop = stack[stack.index(nxt):] + [nxt]
+                if frozenset(loop) not in reported:
+                    reported.add(frozenset(loop))
+                    rep.add(loop[0], "waits on itself through " + " -> ".join(loop) + "; nobody can start it", "warn")
+            elif nxt not in state:
+                visit(nxt, stack + [nxt])
+        state[path] = "done"
+
+    for path in sorted(edges):
+        if path not in state:
+            visit(path, [path])
+
+    def owner(path):
+        m = WIKILINK_RE.search(str(notes[path].get("owner") or ""))
+        return resolve(m.group(2).split("|")[0].strip(), files, path)[0] if m else None
+
+    def lists_waiters(page):
+        inline, prose = parsed[page][3], parsed[page][4]
+        texts = [b for b in inline if "this" in b and WAIT_WORD_RE.search(b)]
+        for m in WIKILINK_RE.finditer(prose):
+            target, _, view = m.group(2).split("|")[0].partition("#")
+            base, _ = resolve(target.strip(), files, page)
+            for v in (bases.get(base) or {}).get("views") or []:
+                if isinstance(v, dict) and str(v.get("name")) == view.strip():
+                    filters = json.dumps(v.get("filters") or {})
+                    if "this" in filters and view_reads_waits(filters, bases[base].get("formulas") or {}):
+                        texts.append(filters)
+        return bool(texts)
+
+    waiting = {}
+    for path, blockers in sorted(edges.items()):
+        for b in blockers:
+            page = owner(b)
+            if page and page != owner(path) and page in parsed:
+                waiting.setdefault(page, []).append((path, b))
+    for page, pairs in sorted(waiting.items()):
+        if not lists_waiters(page):
+            first = pairs[0]
+            rep.add(page, f"{len(pairs)} open wait(s) end on this owner's notes ({first[0]} waits on {first[1]}), but no "
+                          "view here lists what waits on it; embed one filtered to this note's blockers", "warn")
 
 
 def check_canvas(path, text, files, rep):
@@ -423,7 +540,7 @@ def main():
     rep = Report(owned, args.all_errors)
 
     files = sorted(walk(vault))
-    texts, md_info, base_views, prop_types, ids = {}, {}, {}, {}, {}
+    texts, md_info, base_views, prop_types, ids, notes, base_data = {}, {}, {}, {}, {}, {}, {}
     for f in files:
         if f.endswith((".md", ".base", ".canvas")):
             with open(os.path.join(vault, f), encoding="utf-8", errors="replace") as fh:
@@ -434,14 +551,14 @@ def main():
             parsed[f] = parse_md(t)
             md_info[f] = (parsed[f][1], parsed[f][2])
         elif f.endswith(".base"):
-            base_views[f] = check_base(f, t, rep)
+            base_views[f] = check_base(f, t, rep, store=base_data)
         elif f.endswith(".canvas"):
             check_canvas(f, t, files, rep)
 
     for f, (fm, _, _, bases, prose) in parsed.items():
         link_text = prose
         if fm is not None:
-            link_text += "\n" + check_frontmatter(f, fm, rep, prop_types, ids)
+            link_text += "\n" + check_frontmatter(f, fm, rep, prop_types, ids, notes)
         for i, b in enumerate(bases):
             check_base(f, b, rep, label=f"base block {i + 1}")
         check_links(f, link_text, files, md_info, base_views, rep)
@@ -456,6 +573,8 @@ def main():
                 pass
 
     check_ids(ids, parsed, rep)
+    check_wait_views(base_data, rep)
+    check_waits(notes, base_data, parsed, files, rep)
 
     for key, kinds in sorted(prop_types.items()):
         if len(kinds) > 1:

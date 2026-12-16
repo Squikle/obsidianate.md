@@ -8,3 +8,7 @@ role: "Collections"
 Chooses and moves the books, and prints the shelf labels.
 
 ![[Work.base#This owner]]
+
+**Waiting on you.** Open work of others that waits on one of your items.
+
+![[Work.base#Waiting on you]]

@@ -71,6 +71,7 @@ Rules, most important first. Each says what to do and what it saves.
 ## 9. Ownership per person or team
 
 - `owner` is **one** value (one note link), not a list: a Bases view groups a list as a single combined group, so two owners would be one group, not two. An item with two next actors is two items, linked by a wait.
+- **A wait is seen from both ends.** The waiting item names its blocker and the blocker's owner; the blocker's owner sees the wait on their own page. A wait only its waiter sees is lost work: the person who could end it never hears of it.
 - Each person or team has a note (`people/`, `teams/`) that embeds the shared view for them: `![[Items.base#This owner]]`, filtered by `owner == this`. Their page is always their open work; nobody keeps it by hand.
 - "Owner" means who acts next, not who reported it or who cares.
 - **Saves:** "what is on Sam?" opens one note and reads one view.
