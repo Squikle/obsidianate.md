@@ -1,10 +1,12 @@
 ---
-tags: ["eastside/concept"]
-what: "how the shelving, the labels and the first books reach the Eastside shelves, and who escalates to the town council"
+tags: ["eastside/diagram"]
+what: "the steps from the corner decision to stocked shelves, and who escalates to the town council"
 ---
-# Opening flow
+# Which steps get the books onto the shelves?
 
-*Figure: the path from the corner decision to stocked shelves. Numbers 1 to 9 are the main flow, `L` is the labels, `E` is an escalation to the council. Each box with a note opens it.*
+The corner decision comes first; the shelving, the labels and the books follow it. The order of the calls is in [[2a What happens after Mira closes the corner decision]].
+
+*Figure 1a: the path from the decision to stocked shelves. Numbers 1 to 9 are the main flow, `L` is the labels, `E` is an escalation to the council. Each box with a note opens it.*
 
 ```mermaid
 flowchart LR

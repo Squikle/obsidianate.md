@@ -90,6 +90,7 @@ The type names are `text`, `multitext` (list), `number`, `checkbox`, `date`, `da
 - **Comments:** `%%hidden in reading view%%`, for notes to maintainers.
 - **Highlights:** `==text==`.
 - **Mermaid:** a ```` ```mermaid ```` block renders. Add `class NodeName internal-link;` to make a node a link. A style that stays readable at a glance is in [Mermaid style](#mermaid-style).
+- **Footnotes:** `text[^1]` with `[^1]: note`.
 
 ### Mermaid style
 
@@ -105,8 +106,16 @@ Use one style for every diagram in a vault, so a legend explains them all and a 
 - **Close with** `class A,B,C internal-link`, listing only nodes whose text equals a note's name, so each one opens its note.
 - **Put the legend in one note** and embed it in a collapsed callout under each diagram: `> [!info]- Legend: colours and arrows` then `> ![[Diagram legend]]`.
 
-A copy-me template is `examples/orrin-bay-library/templates/Diagram template.md`; a finished diagram is `examples/orrin-bay-library/concepts/Opening flow.md`.
-- **Footnotes:** `text[^1]` with `[^1]: note`.
+**Sequence diagrams.** Pick a `sequenceDiagram` when the order of calls between parties is the point, and a `flowchart` when the shape of the connections is. A sequence diagram follows the same palette and meanings:
+
+- **`autonumber`, and one `box rgba(R,G,B,0.2) kind` per node kind,** with the colours of the flowchart's `classDef`s at alpha 0.2.
+- **Arrows:** solid `->>` a call, dashed `-->>` a read, a status that updates by itself or a reply that comes later; a self-call (`A->>A`) for a check or decision; `opt` for a step that happens only sometimes, `alt` / `else` for two cases.
+- **A step table under it, keyed by the automatic number:** `| # | Step | Detail |`, one row per step that needs words (a range such as `2-3` is fine), with links to the notes it names. Skip steps that need no words.
+- **A zoom series:** number the notes `1a`, `1b` for structure (who talks to the system, which parts handle it) and `2a`, `2b` for flows, and end a diagram's intro with a link to the next one.
+- **Each title is a question with its one-line answer under it.** The file name is the title without the question mark.
+- **A proposed or replaced diagram says so:** `status: proposed` with a warning callout, or `status: superseded` kept beside its successor "for comparison".
+
+Copy-me templates are `examples/orrin-bay-library/templates/Diagram template.md` (flowchart) and `Sequence template.md`. Finished diagrams are `examples/orrin-bay-library/diagrams/1a …` (flowchart) and `2a …` (sequence).
 
 ## Credits
 

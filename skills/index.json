@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "obsidianate",
-      "version": "6",
+      "version": "7",
       "files": [
         "SKILL.md",
         "references/modeling.md",
@@ -28,11 +28,12 @@
         "examples/orrin-bay-library/concepts/Diagram legend.md",
         "examples/orrin-bay-library/concepts/Floor plan.md",
         "examples/orrin-bay-library/concepts/Glossary.md",
-        "examples/orrin-bay-library/concepts/Opening flow.md",
         "examples/orrin-bay-library/decisions/All decisions.md",
         "examples/orrin-bay-library/decisions/D-01 Open six days and close on Mondays.md",
         "examples/orrin-bay-library/decisions/D-02 Where the children's corner goes.md",
         "examples/orrin-bay-library/decisions/D-03 Fines at Eastside.md",
+        "examples/orrin-bay-library/diagrams/1a Which steps get the books onto the shelves.md",
+        "examples/orrin-bay-library/diagrams/2a What happens after Mira closes the corner decision.md",
         "examples/orrin-bay-library/images/floor-plan.svg",
         "examples/orrin-bay-library/measurements/M-01 Footfall by day at the main branch.md",
         "examples/orrin-bay-library/people/Joss Alder.md",
@@ -50,6 +51,7 @@
         "examples/orrin-bay-library/tasks/T-05 Move the first books from the main branch.md",
         "examples/orrin-bay-library/tasks/T-06 Print the shelf labels.md",
         "examples/orrin-bay-library/templates/Diagram template.md",
+        "examples/orrin-bay-library/templates/Sequence template.md",
         "examples/orrin-bay-library/templates/Task template.md",
         "examples/orrin-bay-library/tools/derive.py"
       ]

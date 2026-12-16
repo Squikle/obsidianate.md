@@ -1,10 +1,12 @@
 ---
-tags: ["eastside/concept"]
+tags: ["eastside/diagram"]
 what: ""
 ---
-# Name of the diagram
+# A question that the diagram answers
 
-*Figure: one line saying what the diagram shows and what the numbers mean.*
+One line: the answer. Zoom in or out with a link to the next diagram.
+
+*Figure 1x: one line saying what the diagram shows and what the numbers mean.*
 
 ```mermaid
 flowchart LR
@@ -33,4 +35,4 @@ flowchart LR
 > [!info]- Legend: colours and arrows
 > ![[Diagram legend]]
 
-Copy this note into `concepts/`. A node's text must equal its note's name for `internal-link` to open it; list only nodes that have a note. Never edit the template in place.
+Copy this note into `diagrams/`. Name it by its zoom number and its question without the question mark (`1b Which …`). A node's text must equal its note's name for `internal-link` to open it; list only nodes that have a note. Never edit the template in place.

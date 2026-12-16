@@ -10,7 +10,7 @@ source: "Town council lending-services agreement, clause 4.2, signed 2026-10-30"
 
 ## Original wording
 
-> The Operator shall keep each new branch open to the public for not fewer than thirty (30) hours in every week in which the branch is open, including at least one day at the weekend, and shall publish the opening hours not fewer than fourteen (14) days before the branch first opens.
+> The Library shall keep each new branch open to the public for not fewer than thirty (30) hours in every week in which the branch is open, including at least one day at the weekend, and shall publish the opening hours not fewer than fourteen (14) days before the branch first opens.
 >
 > Source: Town council lending-services agreement, clause 4.2, signed 2026-10-30.
 
