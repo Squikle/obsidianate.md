@@ -89,33 +89,55 @@ The type names are `text`, `multitext` (list), `number`, `checkbox`, `date`, `da
 - **Tasks:** `- [ ] open question`, `- [x] answered`. Obsidian search finds them with `task-todo:`, the CLI with `obsidian tasks todo`.
 - **Comments:** `%%hidden in reading view%%`, for notes to maintainers.
 - **Highlights:** `==text==`.
-- **Mermaid:** a ```` ```mermaid ```` block renders. Add `class NodeName internal-link;` to make a node a link. A style that stays readable at a glance is in [Mermaid style](#mermaid-style).
+- **Mermaid:** a ```` ```mermaid ```` block renders. Add `class NodeName internal-link;` to make a node a link. Which kind to pick, and a style that stays readable at a glance, are in [Mermaid style](#mermaid-style).
 - **Footnotes:** `text[^1]` with `[^1]: note`.
 
 ### Mermaid style
 
 Draw concepts and flows, not official text. A requirement, a decision's wording or a policy is quoted verbatim with its source; a diagram may sit beside it and never replaces it.
 
-Use one style for every diagram in a vault, so a legend explains them all and a reader learns it once.
+**The kind is your choice.** Pick it by what the note needs to show. The flowchart and the sequence diagram in the example are two good diagrams, not the allowed set, and a table or a list beats any diagram when it says the thing faster.
 
-- **One `classDef` per node kind,** one colour per kind at low alpha (`fill:#3b82f633,stroke:#3b82f6`: the fill is the colour with `33` appended, the stroke is solid). Anything outside the project's control gets a dashed stroke (`stroke-dasharray:4 3`).
-- **One shape per kind:** person a stadium `([ ])`, external a hexagon `{{ }}`, actor (a person or a role on the team) rounded `( )`, store a cylinder `[( )]`, step or code a box `[ ]`.
-- **A `subgraph` per boundary** (a team, a machine, a phase).
-- **Numbered edge labels per flow:** `|1 ask|`, `|2 check|` for the main flow; a letter prefix for each side flow (`L1`, `C1`), one letter per flow.
-- **Arrow means something:** solid `-->` a call or hand-over, dotted `-.->` a read or something async, thick `==>` a last resort.
-- **Close with** `class A,B,C internal-link`, listing only nodes whose text equals a note's name, so each one opens its note.
-- **Put the legend in one note** and embed it in a collapsed callout under each diagram: `> [!info]- Legend: colours and arrows` then `> ![[Diagram legend]]`.
+| The note needs to show | Consider | It fits when |
+|---|---|---|
+| How things connect or hand over | `flowchart` | the shape of the connections is the point |
+| Who calls whom, in order | `sequenceDiagram` | the order of calls between parties is the point |
+| Relations and data | `erDiagram`, `classDiagram` | what points at what and how many on each side (ER: records or notes and their properties; class: things with behaviour or inheritance) |
+| States | `stateDiagram-v2` | something has a closed set of statuses and only some moves between them are allowed; it is the picture of a `status` property |
+| Time | `gantt`, `timeline` | gantt: steps with lengths and an order (`after`); timeline: dated events in a row, with no dependencies |
+| Structure | `mindmap`, `block-beta` | mindmap: one topic split into branches; block: parts laid out in the grid they occupy |
+| Numbers | `xychart-beta`, `pie` | a few values compared, with the figures also in a table |
 
-**Sequence diagrams.** Pick a `sequenceDiagram` when the order of calls between parties is the point, and a `flowchart` when the shape of the connections is. A sequence diagram follows the same palette and meanings:
+Anything else Mermaid draws is allowed when it shows the thing best. Obsidian ships its own Mermaid, so a newer kind may show an error block in an older app: open the note in reading view before you hand it over ([verify](verify.md)).
+
+**Rules for every kind**, so one legend explains them all and a reader learns the style once:
+
+- **One palette, one meaning.** One colour per kind of thing at low alpha (`fill:#3b82f633,stroke:#3b82f6`: the fill is the colour with `33` appended, the stroke is solid); anything outside the project's control is dashed (`stroke-dasharray:4 3`). Use `classDef` where the kind has it (flowchart, state, class); where it has none (ER, gantt) use the kind's own marks, and say so in the legend.
+- **One legend note for all kinds,** embedded in a collapsed callout under each diagram: `> [!info]- Legend: colours and arrows` then `> ![[Diagram legend]]`.
+- **One question per diagram.** The title is the question, with its one-line answer under it; the file name is the title without the question mark. A diagram that grows past about a dozen nodes or tables answers two questions: split it.
+- **A caption under the title,** one line: what the figure shows, and what its numbers or marks mean. A reader that cannot see the picture uses the caption and the table.
+- **A table under it** for what the picture cannot hold: one row per step, state or relation that needs words, keyed by the diagram's own numbers or names, with a source or a link in the detail column.
+- **Internal links.** In a flowchart, close with `class A,B,C internal-link`, listing only nodes whose text equals a note's name. Other kinds do not open notes from a node: link them in the table under the diagram.
+- **A zoom series,** numbered by what it shows: `1a`, `1b` for structure (who is involved, where things are kept), `2a`, `2b` for flows, `3a` for relations, `4a` for states, `5a` for time. End a diagram's intro with a link to the next or the wider one. Reuse an arrow's number or name in the zoomed diagram, so a reader follows one thing across notes.
+- **A redraw says what changed:** end the note with the one to three differences from the drawing it replaces, so no one has to compare the two by eye.
+- **A proposed or replaced diagram says so:** `status: proposed` with a warning callout, or `status: superseded` kept beside its successor "for comparison".
+- **Say what a worked-back or assumed value is.** A date or number that is not stored in a property is marked as derived or assumed in the caption and the table; one that is stored is linked, not copied.
+
+**Flowchart.** One shape per kind: person a stadium `([ ])`, external a hexagon `{{ }}`, actor (a person or a role on the team) rounded `( )`, store a cylinder `[( )]`, step a box `[ ]`. A `subgraph` per boundary (a team, a machine, a phase); the boundary's label may carry its rule. Numbered edge labels per flow: `|1 ask|`, `|2 check|` for the main flow, a letter prefix for each side flow (`L1`, `C1`), one letter per flow. A solid arrow `-->` is a call or hand-over, dotted `-.->` a read or something async, thick `==>` a last resort.
+
+**Sequence diagram.** Same palette and meanings:
 
 - **`autonumber`, and one `box rgba(R,G,B,0.2) kind` per node kind,** with the colours of the flowchart's `classDef`s at alpha 0.2.
 - **Arrows:** solid `->>` a call, dashed `-->>` a read, a status that updates by itself or a reply that comes later; a self-call (`A->>A`) for a check or decision; `opt` for a step that happens only sometimes, `alt` / `else` for two cases.
-- **A step table under it, keyed by the automatic number:** `| # | Step | Detail |`, one row per step that needs words (a range such as `2-3` is fine), with links to the notes it names. Skip steps that need no words.
-- **A zoom series:** number the notes `1a`, `1b` for structure (who is involved, where things are kept) and `2a`, `2b` for flows, and end a diagram's intro with a link to the next one.
-- **Each title is a question with its one-line answer under it.** The file name is the title without the question mark.
-- **A proposed or replaced diagram says so:** `status: proposed` with a warning callout, or `status: superseded` kept beside its successor "for comparison".
+- **The step table is keyed by the automatic number:** `| # | Step | Detail |`, a range such as `2-3` is fine; skip steps that need no words.
 
-Copy-me templates are `examples/orrin-bay-library/templates/Diagram template.md` (flowchart) and `Sequence template.md`. Finished diagrams are `examples/orrin-bay-library/diagrams/1a …` (flowchart) and `2a …` (sequence).
+**Relations (ER).** One entity per kind of note, its rows the plain properties (a link is a line, not a row). Label each line with the property that holds it, and say in the table which note writes it. Use the crow's-foot ends for how many; the cardinality is a claim about the data, so check it against the notes. Entities keep the app's colours.
+
+**States.** One state per value of the property, written as the property's own words; one arrow per move that is allowed, so a move that is not drawn is not allowed; `[*]` marks where it starts and ends. Colour a state by where the thing is, from the same palette.
+
+**Time (gantt).** Name each bar by its id and words. Use `after` for what the note's `waits_on` says, `done`, `active` and `crit` for state, and `milestone` for a date with no length. A bar that shows a stored date links it in the table; a latest or assumed date says so.
+
+Copy-me templates are `examples/orrin-bay-library/templates/Diagram template.md` (flowchart) and `Sequence template.md`; for another kind copy the matching finished diagram and keep the note's shape (title as a question, answer line, caption, diagram, legend, table). Finished diagrams are `examples/orrin-bay-library/diagrams/`: `1a` (flowchart), `2a` (sequence), `3a` (relations), `4a` (states), `5a` (time).
 
 ## Credits
 

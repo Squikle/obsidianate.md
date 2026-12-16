@@ -19,6 +19,9 @@ An invented vault: the town library opening its second branch on Mill Lane, on 2
 | Where the rooms and the children's corner candidates are | [[Floor plan]] |
 | Which way a request for a missing book travels | [[1a Which way does a book request travel]] (a flowchart; the legend is [[Diagram legend]]) |
 | Who does what, in order, when a visitor asks for a missing book | [[2a What happens when a visitor asks for a book that is not on the shelf]] (a sequence diagram) |
+| Which kinds of note point at which, and where each link is written | [[3a Which notes point at which]] (a relations diagram) |
+| Which states a book request can be in | [[4a Which states can a book request be in]] (a state diagram) |
+| What must happen by when to open on 6 March | [[5a What must happen by when to open on 6 March]] (a gantt chart) |
 | What the council requires of opening hours, in its own words | [[REQ-01 Opening hours of a new branch]] |
 | What changed in the vault lately | [[All changes]] |
 | A copy to send to someone without Obsidian | [reports/Status.md](reports/Status.md) |
@@ -54,6 +57,6 @@ A small model should answer each question from this page and at most two more no
 | Raw archive with a short summary beside it | [[M-01 Footfall by day at the main branch]] |
 | Official wording kept verbatim with its source, a summary beside it | [[REQ-01 Opening hours of a new branch]] |
 | A diagram as SVG text, with a caption | [[Floor plan]] |
-| Mermaid flowchart and sequence in one style, a zoom series, a shared legend, copy-me templates | [[1a Which way does a book request travel]], [[2a What happens when a visitor asks for a book that is not on the shelf]], [[Diagram legend]], `templates/` |
+| Mermaid in one style, a zoom series, a shared legend, copy-me templates; the kind is chosen by what the note shows | [[1a Which way does a book request travel]] (flowchart), [[2a What happens when a visitor asks for a book that is not on the shelf]] (sequence), [[3a Which notes point at which]] (relations), [[4a Which states can a book request be in]] (states), [[5a What must happen by when to open on 6 March]] (time), [[Diagram legend]], `templates/` |
 | Attachments, a changelog, templates, people | `attachments/`, `changelog/`, `templates/`, `people/` |
 | Generated structure and a plain-Markdown copy | `tools/derive.py`, `reports/Status.md` |

@@ -40,6 +40,7 @@ The CLI exits with status 0 even when a command fails, so read its output. Run `
 
 Ask the user to open the hub note and report what they see, with a short checklist:
 
+- Each Mermaid block draws a figure, not a red error block; a kind newer than the app's Mermaid fails here, so open every diagram note in reading view.
 - Each embedded base shows rows, not "No results" or a YAML error.
 - The kanban columns appear in `groupOrder` order, and dragging a card changes the note's property.
 - The section embeds in entity notes show the source text, not an error.

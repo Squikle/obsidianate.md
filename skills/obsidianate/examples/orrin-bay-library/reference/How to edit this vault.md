@@ -15,7 +15,7 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 - **An id in text is a link.** Ids are `T-nn`, `D-nn`, `M-nn`; numbers are never reused.
 - **No `aliases`.** Rename a note with its links instead.
 - **Official text keeps its original words.** A requirement is quoted verbatim with its source in `requirements/`; a summary or diagram sits beside it, never in its place, and other notes link to it.
-- **Prefer a diagram or a table to long prose for concepts and flows,** and caption every diagram in one line. Mermaid diagrams follow [[Diagram legend]]; copy `templates/Diagram template.md` (flowchart) or `templates/Sequence template.md`.
+- **Prefer a diagram or a table to long prose for concepts and flows,** and caption every diagram in one line. Pick the diagram kind by what the note shows (connections, order of calls, relations, states, time); Mermaid diagrams follow [[Diagram legend]]. Copy `templates/Diagram template.md` (flowchart) or `templates/Sequence template.md`, or the finished diagram of another kind.
 - **Closing** is one checkbox. A closed note shrinks to a three-line stub.
 
 ## Properties
@@ -42,7 +42,7 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 | `requirements/` | Official wording, verbatim with its source, and a short summary beside it |
 | `measurements/`, `raw/` | A short summary per measurement; the full counts, never edited |
 | `concepts/`, `reference/` | Glossary, floor plan, the diagram legend, these rules |
-| `diagrams/` | Mermaid diagrams numbered as a zoom series (`1a` structure, `2a` a flow); each title is a question |
+| `diagrams/` | Mermaid diagrams numbered as a zoom series (`1a` structure, `2a` a flow, `3a` relations, `4a` states, `5a` time); each title is a question |
 | `attachments/`, `images/` | Documents received; pictures (the plan is SVG text, so a model can read it) |
 | `changelog/` | One append-only note per change; the index is `All changes` |
 | `templates/` | A copy-me note; copy it, never edit it in place |
