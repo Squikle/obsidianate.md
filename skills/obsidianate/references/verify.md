@@ -55,6 +55,9 @@ The `obsidian` command ships with the desktop app and talks to the running insta
 2. **Open the vault:** `open "obsidian://open?path=<url-encoded absolute path of the hub note>"` (macOS; `xdg-open` on Linux, `start ""` on Windows).
 3. **Errors:** `obsidian dev:debug on` once, then open each base and the hub note and run `obsidian dev:errors`.
 4. **Look:** `obsidian dev:screenshot` prints a PNG path; read the image. Check the hub note, every view of each base (switch views from the menu at the top of the base) and one note of each entity type.
+   - **Measure each diagram in the app,** not only in a headless Mermaid: Obsidian draws with its own renderer, and sizes differ (one full chart measured 3745 by 1448 px headless and 5518 by 581 px in Obsidian 1.15.1). Open the note in reading view, scroll it so every block renders, then `obsidian eval code="[...document.querySelectorAll('.mod-active .markdown-preview-view .mermaid > svg')].map(s => s.getAttribute('viewBox')).join(' | ')"`; the last two numbers are the natural width and height. Close the shell's stdin (`</dev/null`) when you call the CLI in a loop, or it reads the loop's input.
+   - **Screenshot each new or changed diagram and look at its arrowheads:** a measure finds a size, not a missing head or one at the wrong end.
+   - **A full chart is readable, not only unclipped:** check it in a pane about 900 px wide (a 14-inch laptop with both sidebars open). The tall twin fills the pane's width and scrolls only down; the wide twin fills the frame's height and scrolls only sideways; box text is never under 10 px (the SVG's rendered width over its `viewBox` width, times 16). Smaller text, or a chart squeezed in both directions, means the note lacks `cssclasses: [full-chart-tall]` or `[full-chart-wide]`, or the snippet is off.
 5. **DOM, when a view looks empty:** `obsidian dev:dom selector="<css selector>" text` prints the text of the matching elements.
 
 The CLI exits with status 0 even when a command fails, so read its output. Run `obsidian help` for current commands; they change between releases. Docs: <https://help.obsidian.md/cli>.
@@ -83,6 +86,30 @@ A vault is only efficient if a small model finds things in it. After the static 
 
 Report the test in the hand-over as passed, failed or not run. See [design.md](design.md).
 
+## Cold-read test
+
+A diagram can render, fit and still say the wrong thing. This test is a must for every diagram before the hand-over: the overview, the full chart, every zoom, and each chart in a question or a scenario note, changed or not. Read each one as someone who has not read the design, from its boxes, arrows and labels alone, without the table under it.
+
+1. Write what that reader concludes, in 2 or 3 plain sentences: who writes what, who reads what, and what starts or wakes what.
+2. Compare it with the notes that explain the design. Each difference is a fault at one arrow or box.
+3. Check these faults on every chart:
+   - a part most arrows touch, usually the store, pushed to the edge instead of the middle;
+   - writes left out, so the chart shows only reads and nothing seems to fill the store;
+   - a label that reads backwards: a read drawn from its reader to what it reads, or a read label without its reader;
+   - a part shown doing another part's job, such as a self-call for a write or a hand-over;
+   - a label that needs the table: an id or a group code (`C3`, `K2-K4`) instead of words;
+   - reader text about how the chart was made: sizes, the band, what changed ([design.md](design.md#3-short-notes-one-fact-in-one-place)).
+4. Redraw each chart that fails, by the layout rules ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)), then read it cold again, and check the legend still draws exactly the kinds the charts use.
+
+Hand the test over as a table, one row per chart:
+
+| Chart | What a cold reader concludes | Matches the design | Each mismatch, by arrow |
+|---|---|---|---|
+| `1a Which way does a book request travel` | a visitor asks the desk; the desk looks on the shelves; a slip goes to the stacks, and the book comes back on the van to the hold shelf | yes | none |
+| a chart of the catalogue and its scanners | the catalogue reads the scanners; nothing writes the catalogue | no | `new loans`: a read drawn from its reader, with no reader named; the scanners' write to the catalogue is missing |
+
+A fresh reviewer repeats the test on the head commit, without the author's table, and compares the two.
+
 ## Common render failures
 
 | Symptom | Cause |
@@ -92,6 +119,8 @@ Report the test in the hand-over as passed, failed or not run. See [design.md](d
 | Column header shows the raw key | `properties:` key without the `note.` prefix |
 | Sort has no effect | Lowercase `asc`, or `sort` written as a string |
 | A section embed shows an error | The embed heading differs from the source heading, or the source heading changed |
+| A full chart is tiny and cannot be zoomed | The snippet shrinks every diagram to the note's width and 720px of height; give the tall twin `cssclasses: [full-chart-tall]` and the wide one `cssclasses: [full-chart-wide]` |
+| An arrow has no head, or its head at the wrong end; or a red error block | The edge was written reversed (`A <-.- B`, `A <-- "x" --- B`); Obsidian's renderer draws no head or puts it at the wrong end, and `A <--\|x\| B` does not parse. Write every edge forward ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)) |
 | Kanban cards don't move | Grouped by a formula or a `file.*` property |
 | Counts go stale | `file.backlinks` in a formula |
 | A link shows as plain text in properties | Unquoted `[[...]]` in YAML |

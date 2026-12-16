@@ -27,6 +27,7 @@ Rules, most important first. Each says what to do and what it saves.
 - **Size budget per kind**, in prose lines (frontmatter, tables, code and embeds don't count): for example entity note ≤ 25, task ≤ 40, decision ≤ 15, hub ≤ 60. A budget is a number written in the editors' note and checked by the build; go over only for evidence (a `file:line`, a query, a measured number).
 - **Each fact lives in one note;** elsewhere it is a link `[[note#Heading|label]]` or an embed. A copy goes stale and a model cannot tell which copy is true.
 - **Keep sources, cut narration:** `file:line`, ticket keys, measured numbers stay; history, how-we-found-it and repeated caveats go. What you cut is your own narration, never the source's words: see the next bullet.
+- **Readers first: a reader's note never explains the vault's own mechanics.** No pixel sizes, size rules, box counts, build steps, checks, or how the note was made. A reader's note says what the thing is and how it works; the vault's mechanics go in the editors' note, and what changed goes in git.
 - **Official text keeps its original words.** A requirement, a decision's wording, a policy or anything quoted from a source stays verbatim with its source (a clause, a date, a link). A summary, table or diagram may sit beside it, never in its place: a paraphrase loses details no one can recover.
 - **Closed items shrink** to a 3-line stub: what it was, why it closed, a link.
 - **Saves:** a note read whole costs a few hundred tokens, so a model can open five and still have room.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits.
+"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits, copied diagrams.
 
 Usage:
   python3 check_vault.py VAULT [--all-errors]
@@ -32,12 +32,18 @@ FORMULA_REF_RE = re.compile(r"formula\.([A-Za-z_][A-Za-z0-9_]*)")
 # Text outside the links of a property value, in words, up to which it reads as a label (an icon, a word, separators)
 # meant to be a link; longer text is a sentence and stays text.
 LINK_LABEL_WORDS = 3
+LEGEND_NOTE = "Diagram legend"  # the one note every diagram embeds its legend from
 WAIT_KEYS = ("waits_on", "held_by")  # the properties that list what a note waits on
 # A filter or column about waits: a wait list, a derived one (`waiting_for`) or a written one (`blocker_owners`).
 # The checkbox `blocked` says that a note waits, not on what, so it does not count.
 WAIT_WORD_RE = re.compile(r"wait|held_by|blocked_by|blocker")
 # Written by a generator at a wait chain's end: each link carries its owner (`blockers`) or is the owner (`blocker_owners`).
 WAIT_OWNER_KEYS = ("blockers", "blocker_owners")
+# A flowchart edge written backwards (A <-.- B, A <-- "x" --- B): Obsidian's renderer draws it with no arrowhead
+REVERSED_EDGE_RE = re.compile(r"<(?:-\.-|--|==)(?![-.=>])")
+# An edge label that starts with an id or a group code (|C3 reads|, |K2-K4|, |M, W|) instead of words
+ID_LABEL_RE = re.compile(r"[->=]\|\s*\"?(?:[A-Z]{1,2}\d+(?:-[A-Z]{0,2}\d+)?\b|[A-Z](?:,\s*[A-Z])*\s*\"?\s*\|)")
+STATE_ID_LABEL_RE = re.compile(r"-->\s*[\w\[\]*]+\s*:\s*[A-Z]{1,2}\d+\b")
 YAML_ANCHOR_RE = re.compile(r"^\s*(?:-\s+)*(?:[^\s'\"#&*][^:#\n]*:\s+)?[&*][A-Za-z0-9_][\w-]*(?:\s|$)", re.M)
 
 
@@ -131,7 +137,7 @@ def split_frontmatter(text):
 
 def parse_md(text):
     fm, body, _ = split_frontmatter(text)
-    headings, blocks, bases, prose = [], set(), [], []
+    headings, blocks, bases, prose, mermaid = [], set(), [], [], []
     fence, fence_lang, buf = None, "", []
     for line in body.split("\n"):
         stripped = line.strip()
@@ -143,6 +149,8 @@ def parse_md(text):
             if stripped.startswith(fence) and stripped.strip("`~") == "":
                 if fence_lang == "base":
                     bases.append("\n".join(buf))
+                elif fence_lang == "mermaid":
+                    mermaid.append("\n".join(buf))
                 fence = None
             else:
                 buf.append(line)
@@ -154,7 +162,7 @@ def parse_md(text):
         if bm:
             blocks.add(bm.group(1))
         prose.append(re.sub(r"`[^`\n]*`", "", line))
-    return fm, headings, blocks, bases, "\n".join(prose)
+    return fm, headings, blocks, bases, "\n".join(prose), mermaid
 
 
 # ---------- checks ----------
@@ -246,7 +254,7 @@ def check_ids(ids, parsed, rep):
     if not ids:
         return
     pattern = re.compile(r"(?<![\w-])(" + "|".join(re.escape(i) for i in sorted(ids, key=len, reverse=True)) + r")(?![\w-])")
-    for path, (fm, _, _, _, prose) in parsed.items():
+    for path, (fm, _, _, _, prose, _) in parsed.items():
         if fm is None:
             continue  # a plain doc has no frontmatter: never flagged
         for line in prose.split("\n"):
@@ -257,6 +265,46 @@ def check_ids(ids, parsed, rep):
                 if path not in ids.get(m.group(1), []):
                     rep.add(path, f"id '{m.group(1)}' is plain text; link it: [[...|{m.group(1)}]]", "warn")
                     break
+
+
+def check_diagram_copies(parsed, rep):
+    """A Mermaid diagram lives in one note and is embedded elsewhere: a copy goes stale when one place is edited.
+
+    Blocks are compared with whitespace folded. A copy of the legend note's diagram names the embed to use instead.
+    """
+    where = {}
+    for path, info in parsed.items():
+        for block in info[5]:
+            key = " ".join(block.split())
+            if key:
+                where.setdefault(key, set()).add(path)
+    for key, paths in sorted(where.items(), key=lambda kv: sorted(kv[1])):
+        if len(paths) < 2:
+            continue
+        legend = sorted(p for p in paths if os.path.splitext(os.path.basename(p))[0].lower() == LEGEND_NOTE.lower())
+        if legend:
+            for path in sorted(paths - set(legend)):
+                rep.add(path, f"copies the Mermaid diagram of {legend[0]}; embed it instead: ![[{LEGEND_NOTE}]]")
+            continue
+        names = sorted(paths)
+        rep.add(names[0], f"the same Mermaid diagram is in {len(names)} notes: {', '.join(names)}; "
+                          "keep it in one note and embed it in the others with ![[note#heading]]")
+
+
+def check_mermaid_edges(path, blocks, rep):
+    """Warn on a flowchart edge written backwards, and on an arrow label that is an id instead of words."""
+    for block in blocks:
+        lines = [ln.strip() for ln in block.split("\n") if ln.strip() and not ln.strip().startswith("%%")]
+        kind = lines[0].split()[0] if lines else ""
+        for ln in lines[1:]:
+            if kind in ("flowchart", "graph"):
+                if REVERSED_EDGE_RE.search(ln):
+                    rep.add(path, f"Mermaid edge written backwards, so Obsidian draws it with no arrowhead: '{ln}'; "
+                                  "write it forward, A -.-> B", "warn")
+                if ID_LABEL_RE.search(ln):
+                    rep.add(path, f"Mermaid label is an id, not words: '{ln}'; say what moves in plain words", "warn")
+            elif kind.startswith("stateDiagram") and STATE_ID_LABEL_RE.search(ln):
+                rep.add(path, f"Mermaid label is an id, not words: '{ln}'; say what moves in plain words", "warn")
 
 
 def walk_strings(obj):
@@ -555,7 +603,7 @@ def main():
         elif f.endswith(".canvas"):
             check_canvas(f, t, files, rep)
 
-    for f, (fm, _, _, bases, prose) in parsed.items():
+    for f, (fm, _, _, bases, prose, _) in parsed.items():
         link_text = prose
         if fm is not None:
             link_text += "\n" + check_frontmatter(f, fm, rep, prop_types, ids, notes)
@@ -563,6 +611,7 @@ def main():
             check_base(f, b, rep, label=f"base block {i + 1}")
         check_links(f, link_text, files, md_info, base_views, rep)
         check_tables(f, texts[f], rep)
+        check_mermaid_edges(f, parsed[f][5], rep)
     for f, t in texts.items():
         if f.endswith(".canvas"):
             try:
@@ -575,6 +624,7 @@ def main():
     check_ids(ids, parsed, rep)
     check_wait_views(base_data, rep)
     check_waits(notes, base_data, parsed, files, rep)
+    check_diagram_copies(parsed, rep)
 
     for key, kinds in sorted(prop_types.items()):
         if len(kinds) > 1:

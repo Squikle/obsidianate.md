@@ -6,7 +6,7 @@ what: ""
 
 One line: the answer. Zoom in or out with a link to the next diagram.
 
-*Figure 1x: one line saying what the diagram shows and what the numbers mean.*
+*Figure 1x: one line saying what the diagram shows. Each label says what moves in plain words; a number is a step of the main flow.*
 
 ```mermaid
 flowchart TB
@@ -26,8 +26,8 @@ flowchart TB
   end
 
   P -->|1 call| B
-  A -.->|2 read or later| S
-  B ==>|N1 last resort| X
+  S -.->|2 actor reads| A
+  B ==>|last resort| X
 
   class A,B internal-link
 ```

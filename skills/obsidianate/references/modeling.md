@@ -123,7 +123,7 @@ The hub is the vault's start page, read by people opening Obsidian for the first
 1. Frontmatter: `tags`, plus project facts (links to the tracker, the repo, the due date).
 2. A `tip` callout "Start here", 3–5 lines: what this page holds, where the other tables are (`views/`), what to send to someone without Obsidian, and a link to the editors' note.
 3. A collapsed `note` callout "Words used here": one plain line for each of 3–5 domain words.
-4. The summary or key findings, then the one main view embedded under its heading. Put embedded bases directly under headings, not inside callouts; nobody has confirmed that a base inside a collapsed callout renders.
+4. The summary or key findings, then the one main view embedded under its heading. A main chart is embedded from its diagram note, never copied; when the vault has full-chart twins, one line above the overview links them ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)). Put embedded bases directly under headings, not inside callouts; nobody has confirmed that a base inside a collapsed callout renders.
 5. A "Views" table: the reader's question, then a link to the view note that answers it.
 6. A "Graph" section: how to open it (`Cmd+G`, `Ctrl+G` on Windows) and a table of what each colour means. Colours follow properties, so say they update by themselves.
    - **One colour per meaning.** Each entity type and each state gets its own colour, never reused. Keep red for blocked
@@ -133,7 +133,7 @@ The hub is the vault's start page, read by people opening Obsidian for the first
      graph must show is a property the generator writes, so it lags until the next build; the editors' note says so.
    - **Show what matters, not every note.** Filter the graph to the notes that hold something up (a `graph_hold`
      checkbox the generator sets on anything that blocks), rather than every open item of a type.
-7. A "Get the latest version" line for git-backed vaults: Settings → Community plugins → Turn on → Browse, search Git, Install, Enable.
+7. A "Get the latest version" line for git-backed vaults: Settings → Community plugins → Turn on → Browse, search Git, Install, Enable. Beside it, one optional line for zooming a diagram: the same steps with Zoomdrag (`diagram-zoom-drag`), which adds zoom, drag and full screen to every diagram and image.
 
 Make the hub, or a `README`, a **router**: a table `I want to know | Open`, one row per question a reader asks, each linking the one note, folder index or view that answers it. A reader or a small model gets from the first page to any note in two hops. Keep a one-line "Words used here" instead of a glossary tour; the glossary note is a link.
 

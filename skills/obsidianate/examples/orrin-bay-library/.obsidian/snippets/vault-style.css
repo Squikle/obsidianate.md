@@ -2,7 +2,7 @@
  * vault-style.css: a drop-in look for any Obsidian vault, light and dark. It names no property, note or folder.
  * It sets the palette and accent through Obsidian's own variables and styles the app frame, links, headings,
  * callouts, tables and Bases tables (a hairline under each row), every tag and list-property pill (small, with its
- * x on its line), checkboxes and Mermaid figures. A vault's own snippet builds on its --vs-* variables: the
+ * x on its line), checkboxes and Mermaid figures, and a full chart at natural size in a note that opts in. A vault's own snippet builds on its --vs-* variables: the
  * obsidianate skill's references/vault-style.md, "A vault's own style".
  * Each mode has its own values; every text colour reads 4.5:1 or better on its ground.
  */
@@ -325,6 +325,50 @@ body {
 .markdown-preview-view .el-pre:has(.mermaid) + .el-p > p > em:only-child {
   color: var(--vs-muted);
   font-size: 0.9em;
+}
+
+/*
+ * ---- A full chart ----
+ * A tall chart's note sets `cssclasses: [full-chart-tall]`: the diagram fits the pane's width and scrolls up and down.
+ * A wide chart's note sets `cssclasses: [full-chart-wide]`: the diagram fits its frame's height and scrolls sideways.
+ * Both notes use the pane's full width, and the frame is one screen tall. A diagram never grows past its natural
+ * size, and never shrinks below 10 px box text (Mermaid draws 16 px); at that floor it scrolls both ways.
+ */
+.full-chart-tall,
+.full-chart-wide {
+  --file-line-width: 100%;
+  --full-chart-frame: 85vh;
+  --full-chart-frame-inset: 48px; /* the frame's padding, border and sideways scrollbar */
+  --full-chart-min-scale: calc(10 / 16);
+}
+
+:is(.full-chart-tall, .full-chart-wide):is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid,
+:is(.full-chart-tall, .full-chart-wide) :is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid {
+  width: auto;
+  max-width: 100%;
+  max-height: var(--full-chart-frame);
+  padding: 12px 8px;
+  overflow: auto;
+}
+
+.full-chart-tall:is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid svg,
+.full-chart-tall :is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid svg {
+  width: 100%;
+  width: min(100%, attr(width px));
+  min-width: calc(attr(width px) * var(--full-chart-min-scale));
+  height: auto !important;
+  max-width: none !important;
+  max-height: none;
+}
+
+.full-chart-wide:is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid svg,
+.full-chart-wide :is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid svg {
+  width: auto;
+  height: calc(var(--full-chart-frame) - var(--full-chart-frame-inset)) !important;
+  height: min(calc(var(--full-chart-frame) - var(--full-chart-frame-inset)), attr(height px)) !important;
+  min-height: calc(attr(height px) * var(--full-chart-min-scale));
+  max-width: none !important;
+  max-height: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

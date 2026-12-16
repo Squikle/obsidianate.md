@@ -39,5 +39,3 @@ sequenceDiagram
 | 4 | not held at the main branch | the loan network ships it to the main branch, about ten days |
 | 5 | the van | the same run that carries the first books in [[T-05 Move the first books from the main branch]]; it delivers to the hold shelf, kept for seven days |
 | 6-7 | the visitor is told and collects | a call or a text, then the card at the desk |
-
-**Redrawn on 2026-12-16:** three participants instead of ten, so it fits a note: the slip, the stores and the van are in the steps' words; the book that is on the shelf is a row in the table, not a branch.

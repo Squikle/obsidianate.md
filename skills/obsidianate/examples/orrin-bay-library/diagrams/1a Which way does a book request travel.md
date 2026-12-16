@@ -19,7 +19,7 @@ flowchart TB
   subgraph S1[" "]
     direction LR
     VIS([visitor]):::person -->|1 asks| DESK(Tamsin Vale):::actor
-    DESK -.->|2 looks| SHELF[(Eastside shelves)]:::store
+    SHELF[(Eastside shelves)]:::store -.->|2 desk looks| DESK
   end
   subgraph S2[" "]
     direction LR
@@ -47,5 +47,3 @@ flowchart TB
 | 3 | the slip | it joins the pick list the main branch builds each evening |
 | 4 | the stacks | a clerk pulls the book; one the main branch does not hold comes from the loan network first |
 | 5-6 | the van | boxed for the courier van, on the hold shelf the next morning |
-
-**Redrawn on 2026-12-16:** three rows instead of one wide line, so it fits a note; the loan network's detour moved to the table and to [[2a What happens when a visitor asks for a book that is not on the shelf|2a]]; the slip is step 3's label, not a box.

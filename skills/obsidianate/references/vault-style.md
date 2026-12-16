@@ -37,6 +37,8 @@ Two entries in `spec.json`'s `files`: the snippet's text, and the setting that t
 | Pills | tags and every list property's values: small, with 4px corners and room on both sides, the × on the pill's line; a value pill is slate, a link pill the link colour | `--tag-*`, `--pill-*`, `--vs-pill` |
 | Checkboxes | the accent box with a tick that reads on it | `--checkbox-*` |
 | Mermaid diagrams | centred in a thin frame, shrunk to fit the note's width and at most 720px tall, never cropped; an italic line right under one is its caption | `.markdown-rendered .mermaid`, `.cm-embed-block > .mermaid`, `--mermaid-*` |
+| The diagram legend | no rule of its own: its drawing takes the palette's colours, and it holds the drawing plus at most 2 lines of text, never a table ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)) | none |
+| A full chart | the note uses the pane's full width and its diagram sits in a frame one screen tall. `cssclasses: [full-chart-tall]`: the diagram fits the width and scrolls down. `cssclasses: [full-chart-wide]`: it fits the frame's height and scrolls sideways. Neither grows past its natural size or shrinks below 10 px box text; at that floor it scrolls both ways | `.full-chart-tall`, `.full-chart-wide`, `--full-chart-*` |
 
 The palette is one block of `--vs-*` tokens per mode, `body:where(.theme-light)` and `body:where(.theme-dark)`, one colour per job:
 
@@ -54,6 +56,8 @@ The palette is one block of `--vs-*` tokens per mode, `body:where(.theme-light)`
 | `--vs-slate`, `--vs-cat-1`, `--vs-cat-2`, `--vs-cat-3` | pill colours: slate is the default, the others are for a vault's own snippet |
 | `--vs-red-box`, `--vs-on-red` | a vault's own alert box, such as a ticked "blocked" checkbox, and its tick |
 | `--vs-fill` | how much of a pill's colour goes into its fill, mixed into the page |
+
+**Why a full chart needs its own class.** The Mermaid rule shrinks every diagram to the note's width and 720px of height, which suits a chart inside the size band ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)). A full chart is over the band on purpose, and Obsidian cannot zoom a diagram inside a note, so shrunk it is unreadable: a 1204 by 2752 px chart showed 315 px wide. Natural size is no answer either: on a 14-inch laptop with both sidebars open the note is about 900 px wide, and 1204 px overflowed it. So each class fits the chart in one direction and scrolls the other: a tall chart fits the width (1204 by 2752 px showed 756 by 1728, box text 10 px, in an 868 px pane), and a wide chart fits the frame's height. The floor, `--full-chart-min-scale` (10 / 16: Mermaid draws its box text at 16 px), reads the SVG's own `width` and `height` attributes through `attr()`, which Obsidian 1.15.1 (Chromium 150) supports; an older app skips that line and fits without a floor. Every other diagram keeps the shrinking rule. The rule overrides the inline `max-width: 100%` Obsidian writes on the SVG, so it needs `!important` there. A reader who wants to zoom any diagram installs a zoom plugin ([modeling.md](modeling.md#hub-note), the hub's last line).
 
 ## A vault's own style
 

@@ -61,5 +61,3 @@ stateDiagram-v2
 | on tomorrow's list, pulled | main branch | the pick list; a book not in the stacks is asked of the loan network |
 | asked of the loan network, on the van | outside the library | the network, then the courier |
 | on the hold shelf | Eastside hold shelf | the visitor, or the seven-day limit (an example value for this invented library) |
-
-**Redrawn on 2026-12-16:** two rows, one per half of a request, instead of one wide line, so it fits a note; the words on the moves moved to the table.

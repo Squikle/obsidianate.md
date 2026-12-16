@@ -28,7 +28,7 @@ sequenceDiagram
   end
   P->>A: a call
   A->>B: a call
-  B-->>S: a read, or a reply that comes later
+  S-->>B: the step reads it, or a later reply
   opt only sometimes
     A->>X: an extra call
   end
