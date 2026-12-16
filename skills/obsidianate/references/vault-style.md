@@ -27,7 +27,8 @@ Two entries in `spec.json`'s `files`: the snippet's text, and the setting that t
 | Part | How it looks | Selectors and variables |
 |---|---|---|
 | Palette and accent | each mode's own ground, text and accent, set through Obsidian's own variables, so the whole app takes them | `--background-*`, `--text-*`, `--interactive-accent`, `--accent-h`, `--accent-s`, `--accent-l` |
-| The app frame | the ribbon, side panes and the tab, title and status bars on the frame colour, opaque even with translucency on | `--titlebar-background`, `--tab-container-background`, `--ribbon-background`, `body.is-translucent` |
+| The app frame | the ribbon, side panes and the tab, title and status bars on the frame colour, a clear step off the note (a soft grey in light mode, darker than the note in dark mode), opaque even with translucency on | `--titlebar-background`, `--tab-container-background`, `--ribbon-background`, `body.is-translucent` |
+| The note's edge | the note sits a little above the frame: a faint highlight on its edge and a soft shadow on the frame at its sides and foot, none on the tab bar; it takes no clicks | `.workspace-split.mod-root::after` |
 | Links | the link colour, never the text's, with a soft underline in that colour; an unresolved link dimmer, its underline dotted | `--link-*`, `.internal-link`, `.external-link` |
 | Headings and lead-ins | H1 to H4 and a paragraph's opening bold words in the heading colour; the inline title in the text colour | `--h1-color` to `--h4-color`, `.el-p > p > strong:first-child` |
 | Callouts | a framed panel tinted by kind, its colour on the left edge | `.callout[data-callout=…] { --callout-color }` |
@@ -42,6 +43,7 @@ The palette is one block of `--vs-*` tokens per mode, `body:where(.theme-light)`
 | Tokens | Job |
 |---|---|
 | `--vs-page`, `--vs-side`, `--vs-panel` | the note's ground; the frame; code |
+| `--vs-edge`, `--vs-lift` | the highlight on the note's edge; the shadow it casts on the frame |
 | `--vs-header`, `--vs-band` | table headers; Bases group headings |
 | `--vs-info-bg`, `--vs-warn-bg`, `--vs-good-bg`, `--vs-bad-bg` | callout grounds, by kind |
 | `--vs-line`, `--vs-line-strong` | row hairlines; header and frame lines |

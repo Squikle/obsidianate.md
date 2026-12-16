@@ -9,7 +9,7 @@
 
 /*
  * ---- Tokens, one colour per job ----
- * page, side (the frame), panel (code), header (table headers), band (Bases group headings); info, warn, good and bad
+ * page, side (the frame, a clear step off the page), edge and lift (the note's highlight and shadow), panel (code), header (table headers), band (Bases group headings); info, warn, good and bad
  * backgrounds for callouts; line and line-strong hairlines; text, muted, faint; accent (links) and accent-fill
  * (buttons, checkboxes) with on-accent on it; head (headings); green (code), warn, red; slate and cat-1 to cat-3 for
  * pills, mixed into the page by fill; red-box and on-red for a vault's own alert boxes.
@@ -21,7 +21,9 @@
    a white and light grey ground, an orange accent, purple headings, green code. */
 body:where(.theme-light) {
   --vs-page: #ffffff;
-  --vs-side: #fafafa;
+  --vs-side: #ebebeb;
+  --vs-edge: rgb(255 255 255 / 0%); /* the white note is its own highlight */
+  --vs-lift: 0 0 12px rgb(0 0 0 / 14%);
   --vs-panel: #f5f5f5;
   --vs-header: #f5f5f5;
   --vs-band: #f5f5f5;
@@ -56,7 +58,9 @@ body:where(.theme-light) {
 /* Dark: a near-black neutral ground, a soft peach accent, purple headings, green code. */
 body:where(.theme-dark) {
   --vs-page: #141414;
-  --vs-side: #0f0f0f;
+  --vs-side: #0a0a0a;
+  --vs-edge: rgb(255 255 255 / 7%);
+  --vs-lift: 0 0 16px rgb(0 0 0 / 55%);
   --vs-panel: #1e1e1e;
   --vs-header: #1e1e1e;
   --vs-band: #1e1e1e;
@@ -136,6 +140,22 @@ body.theme-dark {
 /* The frame (ribbon, side panes, tab, title and status bars) is opaque in both modes: a see-through window never greys it. */
 body.is-translucent:not(.is-fullscreen) :is(.app-container, .titlebar, .workspace-ribbon, .workspace-split.mod-sidedock) {
   background-color: var(--vs-side);
+}
+
+/*
+ * ---- Two tones: the note sits a little above the frame. ----
+ * A layer over the note pane, under the tab bar, draws a faint highlight on its edge and casts a soft shadow onto
+ * the frame at its sides and foot; the clip keeps the shadow off the tab bar, so the open tab still runs into the
+ * note. It takes no pointer events, and the pane's resize handles stay above it.
+ */
+.workspace-split.mod-root::after {
+  content: "";
+  position: absolute;
+  inset: var(--header-height) 0 0 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--vs-edge), var(--vs-lift);
+  clip-path: inset(0 -32px -32px -32px);
 }
 
 /* ---- Links: the link colour, never the text's, with a soft underline in the same colour. ---- */
