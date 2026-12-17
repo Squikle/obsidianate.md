@@ -66,7 +66,7 @@ Rules, most important first. Each says what to do and what it saves.
 - **File names carry the words** (rule 2). Rename a note to change its words; links follow a rename.
 - **No `aliases`.** An alias hides a renamed id, and the link check cannot see it (links resolve by file name, so a typed `[[Alias]]` stays unresolved). An id appears as a link, never as an old-id alias. A tracker key goes in its own property.
 - **A glossary note** defines each domain word once, in a line. Other notes link it on first use rather than redefining.
-- **Namespaced tags** name the kind (`<project>/<kind>`); a base filters on the tag, so a stray file in the folder stays out.
+- **Namespaced tags** name the kind (`<project>/<kind>`); a base filters on the tag, so a stray file in the folder stays out, and leaves out the templates folder (`'!file.inFolder("templates")'` in its top-level `and`), because each template carries its type's tag and would show as a row. The checker warns on a base that lists a type with a template and does not leave the folder out.
 - **Saves:** a Haiku-class model searching for a word hits the right file name or glossary line first.
 
 ## 9. Ownership per person or team
@@ -87,7 +87,7 @@ Rules, most important first. Each says what to do and what it saves.
 ## 11. Attachments and visuals, with a text line
 
 - Keep files in `attachments/` (documents) and `images/` (pictures), or in an `images/` folder beside the notes that use them. Name each one by what it shows. Embed with a width: `![[name.png|400]]`.
-- **Prefer a diagram or a table to long prose, for concepts and flows** (never for official text: a requirement, decision wording or policy is quoted verbatim, with a diagram or summary beside it; see rule 3). A Mermaid diagram of the kind the thing needs (a flowchart for connections, a sequence diagram for the order of calls, an ER diagram for relations, a state diagram for statuses, a gantt for time), a table for options or comparisons, a Canvas for a spatial grouping, a screenshot for a screen, status icons and graph colours for state: each says in one glance what takes a page. Use one Mermaid style across the vault, with a shared legend ([Mermaid style](obsidian-syntax.md#mermaid-style)).
+- **Prefer a diagram or a table to long prose, for concepts and flows** (never for official text: a requirement, decision wording or policy is quoted verbatim, with a diagram or summary beside it; see rule 3). A Mermaid diagram of the kind the thing needs (a flowchart for connections, a sequence diagram for the order of calls, an ER diagram for relations, a state diagram for statuses, a gantt for time), a table for options or comparisons, a Canvas for a spatial grouping, a screenshot for a screen, status icons and graph colours for state: each says in one glance what takes a page. Use one Mermaid style across the vault, with a shared legend ([Mermaid style](obsidian-syntax.md#mermaid-style)). One flow is never split into frames that draw a part twice; a whole picture beats near square: a reader who sees a part twice reads two charts and loses the path between them.
 - **Every diagram or image has a one-line caption** in the note (what it shows, the date or version). A model reads text cheaply and images expensively, so the caption is what it uses.
 - **Saves:** people get the picture, the model gets the caption, and neither pays for the other.
 
@@ -95,6 +95,7 @@ Rules, most important first. Each says what to do and what it saves.
 
 - `changelog/` holds one note per change to the vault, append-only: `YYYY-MM-DD <title>.md` with `date`, `author`, `kind`, `notes` (links) and `why` in frontmatter. A model asking "what changed lately" reads one view. A mistake gets a new entry that corrects the old one.
 - `people/` holds one note per person (role, contact, what is waiting on them). `templates/` holds a copy-me note per kind, so a new note has the right properties.
+- **Every note type in use has its template,** one per type (a note's first tag), with the type's properties and the headings each note of it keeps; a new type gets its template in the same change. A new note starts as a copy of its template, then a heading may add words after the template's own (`What each part did, and when`). Shape a missing template from the notes of its type that exist. The checker warns on a type with no template and on a note missing its template's headings.
 - **Saves:** history never needs to be inferred from notes, and a new note starts in the right shape.
 
 ## 13. The vault's own rules file
@@ -102,7 +103,7 @@ Rules, most important first. Each says what to do and what it saves.
 `AGENTS.md` at the root says, in this order, and nothing else:
 
 1. **Answer a question:** start at README; use the router rows; cite the notes used as `[[links]]`; say "not in the vault" rather than guess.
-2. **Change the vault:** pull first, edit in place, one fact per note, never edit generated blocks, run the build to 0 `WARN`, add a changelog note.
+2. **Change the vault:** load the skill that built it first (this one, by name and path) and do the whole change by it; a new note starts from its type's template in `templates/`; pull first, edit in place, one fact per note, never edit generated blocks, run the build to 0 `WARN`, add a changelog note.
 3. **Resolve an open item:** which property to set and what the build then updates.
 4. **What the vault holds and does not hold:** stable facts and sources, not chat drafts or live pipeline state.
 5. **Who to ask** when a call is not the agent's.

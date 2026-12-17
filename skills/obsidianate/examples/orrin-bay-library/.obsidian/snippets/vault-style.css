@@ -371,6 +371,17 @@ body {
   max-height: none;
 }
 
+/*
+ * ---- A chart at its natural size ----
+ * A note that sets `cssclasses: [natural-charts]`, such as a hub that embeds one long flow, shows its diagrams, embedded
+ * ones too, at their natural size: no 720px cap, so the box text stays 16 px and the page scrolls down. Still never
+ * wider than the note.
+ */
+.natural-charts:is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid svg,
+.natural-charts :is(.markdown-rendered, .markdown-source-view.mod-cm6) .mermaid svg {
+  max-height: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .markdown-rendered tr,
   .bases-tr {

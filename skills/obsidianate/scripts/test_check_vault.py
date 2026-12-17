@@ -78,6 +78,7 @@ class LabelBesideLink(unittest.TestCase):
 WAITS_BASE = """formulas:
   waiting_for: list(waits_on).filter(!value.asFile().properties.done)
   blocker_owner: list(waits_on).filter(!value.asFile().properties.done).map(value.asFile().properties.owner)
+  decider_owner: list(waits_on).filter(!value.asFile().properties.done).map(value.asFile().properties.decides)
 views:
   - type: table
     name: Waiting on you
@@ -121,6 +122,7 @@ class WaitsOnYou(unittest.TestCase):
             ("a cycle", {"A.md": task("Ann", ["B"]), "B.md": task("Ann", ["A"])}, "what", "waits on itself", 1),
             ("a view shows the wait, not its owner", {}, "formula.waiting_for", "but not who owns", 1),
             ("a view shows the wait and its owner", {}, "formula.waiting_for, formula.blocker_owner", None, 0),
+            ("an owners column named so, reading another property", {}, "formula.waiting_for, formula.decider_owner", None, 0),
         ]
         for case, notes, columns, phrase, count in cases:
             with self.subTest(case):
@@ -234,6 +236,186 @@ class MermaidEdges(unittest.TestCase):
                 lines, _ = run_lines({"a.md": f"# A\n```mermaid\n{diagram}\n```\n"})
                 warns = [line for line in lines if line.startswith("WARN") and "Mermaid" in line]
                 self.assertEqual(len(warns), count, lines)
+
+
+DASHED = "  classDef ext fill:#64748b33,stroke:#64748b,stroke-dasharray:4 3"
+
+
+def path_of(n):
+    return "\n".join(f"  N{i} -->|{i}| N{i + 1}" for i in range(1, n + 1))
+
+
+class OverviewCharts(unittest.TestCase):
+    """Spacing below Mermaid's default and invisible links squeeze a chart; an overview draws its main path only, forward;
+    a part drawn twice splits one flow into separate charts."""
+
+    PHRASES = ("below Mermaid's default", "invisible link", "labelled arrows", "points back up the path", "drawn twice",
+               "frame to frame", "untitled fold")
+
+    def test_charts(self):
+        legend = "Diagram legend.md"
+        cases = [
+            # (case, note name, the diagram's lines, warning phrase expected or None)
+            ("default spacing", "a.md", "flowchart TB\n  A --> B", None),
+            ("rank spacing squeezed", "a.md",
+             '%%{init: {"flowchart": {"rankSpacing": 1, "nodeSpacing": 20}}}%%\nflowchart TB\n  A --> B',
+             "below Mermaid's default"),
+            ("spacing in a config block", "a.md", "---\nconfig:\n  flowchart:\n    nodeSpacing: 10\n---\nflowchart TB\n  A --> B",
+             "below Mermaid's default"),
+            ("spacing at or above the default", "a.md",
+             '%%{init: {"flowchart": {"rankSpacing": 50, "nodeSpacing": 80}}}%%\nflowchart TB\n  A --> B', None),
+            ("an invisible link", "a.md", "flowchart TB\n  A --> B\n  A ~~~ B", "invisible link"),
+            ("the legend stacks its rows with invisible links", legend, "flowchart TB\n  A --> B\n  A ~~~ B", None),
+            ("an overview at the cap", "0a Overview.md", "flowchart TB\n" + path_of(12), None),
+            ("an overview over the cap", "0a Overview.md", "flowchart TB\n" + path_of(13), "labelled arrows"),
+            ("a zoomed chart over the cap", "1a Zoom.md", "flowchart TB\n" + path_of(13), None),
+            ("an overview arrow back up the path", "0a Overview.md",
+             "flowchart TB\n  A -->|1 asks| B\n  B -->|2| C(model):::model\n  C ==>|3 blocked| B", "points back up the path"),
+            ("an arrow back up a path whose numbers take their period", "0a Overview.md",
+             "flowchart TB\n  A -->|1. asks| B\n  B -->|2.| C\n  C ==>|3. blocked| B", "points back up the path"),
+            ("an unnumbered arrow back up the path", "0a Overview.md",
+             "flowchart TB\n  A -->|1| B\n  B -- 2 events --> C\n  C -->|memory records| B", "points back up the path"),
+            ("a bracket inside a quoted box", "0a Overview.md",
+             'flowchart TB\n  A -->|1| B\n  B -->|2| C["x [y] z"]\n  C["x [y] z"] -->|3 back| A', "points back up the path"),
+            ("a repeated box in the overview", "0a Overview.md",
+             "flowchart TB\n  CH{{chat}} -->|1| G[guard]\n  G -->|2| CH2{{chat}}", "drawn twice"),
+            ("the last step closes the loop to the outside part", "0a Overview.md",
+             f"flowchart TB\n{DASHED}\n  P([asker]) -->|1| CH{{{{chat}}}}:::ext\n  CH -->|2| G[guard]\n  G -->|3| CH", None),
+            ("the outside part set by a class line", "0a Overview.md",
+             f"flowchart TB\n{DASHED}\n  P -->|1| CH\n  CH -->|2| G\n  G -->|3| CH\n  class CH ext", None),
+            ("the outside part starts step 1", "0a Overview.md",
+             f"flowchart TB\n{DASHED}\n  CH{{{{chat}}}}:::ext -->|1| ING[entry]\n  ING -->|2| G[guard]\n  G -->|3| CH", None),
+            ("a step from frame to frame", "1a Zoom.md",
+             'flowchart TB\n  subgraph S1[in]\n    A[desk] -->|1 asks| B[shelf]\n  end\n  subgraph S2[out]\n'
+             '    C[van]\n  end\n  S1 -->|2 slip for the list| S2', "frame to frame"),
+            ("a step with its period from frame to frame", "1a Zoom.md",
+             'flowchart TB\n  subgraph S1[in]\n    A[desk]\n  end\n  subgraph S2[out]\n    C[van]\n  end\n'
+             '  S1 -->|2. slip for the list| S2', "frame to frame"),
+            ("an arrow at an untitled fold", "1a Zoom.md",
+             'flowchart TB\n  subgraph S1[" "]\n    direction LR\n    A[desk] --> B[shelf]\n  end\n'
+             '  style S1 fill:none,stroke:none\n  G{{gate}}\n  S1 --> G\n  G -->|go| C[van]', "untitled fold"),
+            ("arrows only inside an untitled fold", "1a Zoom.md",
+             'flowchart TB\n  subgraph S1[" "]\n    A[desk] --> B[shelf]\n  end\n  S1 ~~~ C[van]', "invisible link"),
+            ("an arrow at a titled fold", "1a Zoom.md",
+             'flowchart TB\n  subgraph S1["On alpha"]\n    A[desk] --> B[shelf]\n  end\n  G{{gate}} --> S1', None),
+            ("a step from a part to a named group", "1a Zoom.md",
+             'flowchart TB\n  A[router] ==>|5 starts| S2\n  subgraph S2[operators]\n    C[guard]\n  end', None),
+            ("an unnumbered link between frames", "1a Zoom.md",
+             'flowchart TB\n  subgraph S1[in]\n    A[desk]\n  end\n  subgraph S2[out]\n    C[van]\n  end\n'
+             '  S1 -.->|reads the store| S2', None),
+            ("a middle step back to the outside part", "0a Overview.md",
+             f"flowchart TB\n{DASHED}\n  P -->|1| CH:::ext\n  CH -->|2| G\n  G -->|3| CH\n  G -->|4| X", "points back up the path"),
+            ("a part drawn twice across frames", "1b Zoom.md",
+             'flowchart TB\n  subgraph F1[in]\n    A[("bus<br>and<br>log")] --> B[router]\n  end\n'
+             '  subgraph F2[out]\n    A2[("bus and log")] -.->|reads| C[guard]\n  end\n  F1 --> F2', "drawn twice"),
+            ("a part drawn in a frame and outside it", "1b Zoom.md",
+             'flowchart TB\n  OP(operator) --> G[guard]\n  subgraph F1[team]\n    OP2(operator) --> X[outbox]\n  end', "drawn twice"),
+            ("two boxes of one name in one frame of a zoom", "1b Zoom.md",
+             "flowchart TB\n  A(operator) --> B[guard]\n  C(operator) --> B", None),
+            ("a frame named like a part is not a part", "1b Zoom.md",
+             "flowchart TB\n  subgraph R[router]\n    A[router] --> B[guard]\n  end", None),
+            ("the legend draws A and B in every row", legend,
+             'flowchart LR\n  A1[A] --> B1[B]\n  subgraph F["group"]\n    F1[A] ~~~ F2[B]\n  end', None),
+            ("both ways is not back", "0a Overview.md", "flowchart TB\n  A -->|1| B\n  B -->|2| C\n  C <-->|typed| B", None),
+            ("a zoomed chart may loop", "2c Zoom.md", "flowchart TB\n  A -->|1| B\n  B -->|2| C\n  C -->|3 blocked| B", None),
+        ]
+        for case, name, diagram, phrase in cases:
+            with self.subTest(case):
+                lines, _ = run_lines({name: f"# A\n```mermaid\n{diagram}\n```\n"})
+                found = [line for line in lines if any(p in line for p in self.PHRASES)]
+                self.assertEqual(len(found), 0 if phrase is None else 1, lines)
+                for line in found:
+                    self.assertIn(phrase, line)
+
+
+def note(tag, *headings):
+    return f"---\ntags: [{tag}]\n---\n# Title\n" + "".join(f"\n## {h}\n\ntext\n" for h in headings)
+
+
+class FoldEdges(unittest.TestCase):
+    """An arrow at an untitled fold (subgraph S1[" "]) lands mid-row; each case is one way Mermaid
+    writes an edge, so the check reads every form of it."""
+
+    HEAD = 'flowchart TB\n  subgraph S1[" "]\n    direction LR\n    X1 --> X2\n  end\n  subgraph T1["Titled"]\n    Y1\n  end\n'
+    CASES = [
+        # (edge line, untitled folds it links)
+        ("A --> S1", ["S1"]),
+        ("S1 -->|go| B", ["S1"]),
+        ("S1 -- go --> B", ["S1"]),
+        ("A & S1 --> B", ["S1"]),
+        ("S1 & A --> B", ["S1"]),
+        ("A --> B & S1", ["S1"]),
+        ("A --> S1;", ["S1"]),
+        ("A --> B; B --> S1", ["S1"]),
+        ('A["a; b"] --> S1', ["S1"]),
+        ('A["x; S1"] --> B', []),
+        ("A -.-> S1", ["S1"]),
+        ("A ==> S1", ["S1"]),
+        ("A <-->|2 asks| S1", ["S1"]),
+        ("A --> B --> S1", ["S1"]),
+        ("S1:::cls --> B", ["S1"]),
+        ("A --- S1", ["S1"]),
+        ("S1 ~~~ B", []),
+        ("A --> T1", []),
+        ('A["S1 label"] --> B', []),
+        ("X1 --> X2", []),
+        ("style S1 fill:none,stroke:none", []),
+        ("%% A --> S1", []),
+        ("%%A --> S1", []),
+    ]
+
+    def test_edges(self):
+        sys.path.insert(0, os.path.dirname(SCRIPT))
+        import check_vault
+        for line, expected in self.CASES:
+            with self.subTest(line):
+                self.assertEqual(check_vault.fold_edges(self.HEAD + "  " + line + "\n"), expected)
+
+
+class Templates(unittest.TestCase):
+    """Every note type in use has a template, and a note keeps its template's headings."""
+
+    PHRASES = ("no template", "template's heading", "as a row")
+
+    def test_templates(self):
+        tpl = {"templates/Scenario template.md": note("v/scenario", "How it goes", "What each part did")}
+        cases = [
+            # (case, notes, warning phrases expected, in order)
+            ("a note with its template's headings", {**tpl, "s/a.md": note("v/scenario", "How it goes", "What each part did")}, []),
+            ("a heading with words added after the template's", {
+                **tpl, "s/a.md": note("v/scenario", "How it goes", "What each part did, and when")}, []),
+            ("a note missing a heading", {**tpl, "s/a.md": note("v/scenario", "How it goes")}, ["template's heading"]),
+            ("a type with no template", {**tpl, "q/a.md": note("v/question"), "q/b.md": note("v/question")}, ["no template"]),
+            ("no templates folder", {"q/a.md": note("v/question")}, ["no template"]),
+            ("the templates folder Obsidian is set to", {
+                ".obsidian/templates.json": '{"folder": "copy-me"}', "copy-me/Question.md": note("v/question"),
+                "q/a.md": note("v/question")}, []),
+            ("a note with no properties", {**tpl, "a.md": "# A\n"}, []),
+            ("a plain doc with tags, outside the manifest", {
+                **tpl, ".obsidianate/manifest.json": '["s/a.md"]', "keep/post.md": note("blog")}, []),
+            ("a note with an id, outside the manifest", {
+                **tpl, ".obsidianate/manifest.json": "[]", "q/Q-1 A.md": note("v/question").replace("---\ntags", "---\nid: Q-1\ntags")},
+             ["no template"]),
+            ("a base that shows the template as a row", {
+                **tpl, "bases/S.base": 'filters:\n  and:\n    - file.hasTag("v/scenario")\nviews:\n  - type: table\n    name: All\n'},
+             ["as a row"]),
+            ("a base that keeps to its own folder", {
+                **tpl, "bases/S.base": 'filters:\n  and:\n    - file.inFolder("s")\n    - file.hasTag("v/scenario")\n'
+                                      'views:\n  - type: table\n    name: All\n'}, []),
+            ("a view that lists the type without the folder", {
+                **tpl, "bases/S.base": 'views:\n  - type: table\n    name: All\n    filters:\n      or:\n'
+                                      '        - file.hasTag("v/scenario")\n        - file.hasTag("v/other")\n'}, ["as a row"]),
+            ("a base that leaves the templates out", {
+                **tpl, "bases/S.base": 'filters:\n  and:\n    - file.hasTag("v/scenario")\n    - \'!file.inFolder("templates")\'\n'
+                                      'views:\n  - type: table\n    name: All\n'}, []),
+        ]
+        for case, notes, phrases in cases:
+            with self.subTest(case):
+                lines, _ = run_lines(notes)
+                found = [line for line in lines if any(p in line for p in self.PHRASES)]
+                self.assertEqual(len(found), len(phrases), lines)
+                for line, phrase in zip(found, phrases):
+                    self.assertIn(phrase, line)
 
 
 if __name__ == "__main__":

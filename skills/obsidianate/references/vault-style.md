@@ -37,6 +37,7 @@ Two entries in `spec.json`'s `files`: the snippet's text, and the setting that t
 | Pills | tags and every list property's values: small, with 4px corners and room on both sides, the × on the pill's line; a value pill is slate, a link pill the link colour | `--tag-*`, `--pill-*`, `--vs-pill` |
 | Checkboxes | the accent box with a tick that reads on it | `--checkbox-*` |
 | Mermaid diagrams | centred in a thin frame, shrunk to fit the note's width and at most 720px tall, never cropped; an italic line right under one is its caption | `.markdown-rendered .mermaid`, `.cm-embed-block > .mermaid`, `--mermaid-*` |
+| A chart at its natural size | `cssclasses: [natural-charts]` on a note, such as a hub that embeds one long flow: its diagrams, embedded ones too, lose the 720px cap and show at their natural size, never wider than the note; the page scrolls down | `.natural-charts` |
 | The diagram legend | no rule of its own: its drawing takes the palette's colours, and it holds the drawing plus at most 2 lines of text, never a table ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)) | none |
 | A full chart | the note uses the pane's full width and its diagram sits in a frame one screen tall. `cssclasses: [full-chart-tall]`: the diagram fits the width and scrolls down. `cssclasses: [full-chart-wide]`: it fits the frame's height and scrolls sideways. Neither grows past its natural size or shrinks below 10 px box text; at that floor it scrolls both ways | `.full-chart-tall`, `.full-chart-wide`, `--full-chart-*` |
 

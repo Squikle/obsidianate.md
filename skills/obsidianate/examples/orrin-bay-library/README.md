@@ -28,6 +28,8 @@ An invented vault: the town library opening its second branch on Mill Lane, on 2
 | What a word means | [[Glossary]] |
 | How to edit the vault, and the rules for agents | [[How to edit this vault]], [[AGENTS]] |
 
+Diagram notes are numbered as a zoom series: `1a`, `1b` show the structure, `2a`, `2b` show a flow step by step, `3a` the relations, `4a` the states and `5a` the time. Each title is a question, with its one-line answer under it.
+
 ## What first
 
 ![[Work.base#What first]]

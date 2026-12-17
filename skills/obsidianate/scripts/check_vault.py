@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits, copied diagrams.
+"""Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits, copied diagrams,
+chart shapes and templates.
 
 Usage:
   python3 check_vault.py VAULT [--all-errors]
@@ -51,6 +52,36 @@ REVERSED_EDGE_RE = re.compile(r"<(?:-\.-|--|==)(?![-.=>])")
 # An edge label that starts with an id or a group code (|C3 reads|, |K2-K4|, |M, W|) instead of words
 ID_LABEL_RE = re.compile(r"[->=]\|\s*\"?(?:[A-Z]{1,2}\d+(?:-[A-Z]{0,2}\d+)?\b|[A-Z](?:,\s*[A-Z])*\s*\"?\s*\|)")
 STATE_ID_LABEL_RE = re.compile(r"-->\s*[\w\[\]*]+\s*:\s*[A-Z]{1,2}\d+\b")
+# Mermaid's own flowchart nodeSpacing and rankSpacing (mermaid 11.4.1's defaults); less crowds the labels into the boxes
+MERMAID_DEFAULT_SPACING = 50
+SPACING_RE = re.compile(r"\b(rankSpacing|nodeSpacing)\b\"?\s*:\s*(\d+)")
+INVISIBLE_LINK = "~~~"  # a link Mermaid lays out but does not draw
+OVERVIEW_PREFIX = "0a "  # the overview chart's note: the zoom series names it 0a (obsidian-syntax.md)
+# An overview draws its main path only: about nine steps with a fork or two take a dozen labelled arrows
+OVERVIEW_MAX_LABELLED_EDGES = 12
+STEP_RE = re.compile(r"^(\d+)(?:-\d+)?\.?(?:\s|$)")  # a label that starts with a step number: |5|, |5.|, |8-9. reply|
+FLOW_SKIP_RE = re.compile(r"^(?:subgraph|end|class|classDef|style|linkStyle|direction|click|flowchart|graph)\b")
+_TXT = r'(?:"[^"]*"|[^"])*?'  # a box's text; a quoted part may hold brackets: A["x [y] z"]
+NODE_SHAPE_RE = re.compile(r"(\w+)(?:\(\[{0}\]\)|\[\[{0}\]\]|\[\({0}\)\]|\(\({0}\)\)|\{{\{{{0}\}}\}}|\[{0}\]|\({0}\)|\{{{0}\}}|>{0}\])"
+                           .format(_TXT))
+# A flowchart edge: source, a "<" for both ways, a label inline (A -- 2 events --> B) or in pipes (A -->|2| B), target
+FLOW_EDGE_RE = re.compile(r"(\w+)\s*(<)?(?:(?:--|==|-\.)\s+([^|]+?)\s+(?:-->|==>|\.->)|(?:-->|-\.->|==>|---|-\.-|===)"
+                          r"(?:\|([^|]*)\|)?)\s*(?=(\w+))")
+FRAME_RE = re.compile(r"^subgraph\s+(\w+)")  # a frame opens; its title is not a part
+UNTITLED_FOLD_RE = re.compile(r'^subgraph\s+([\w-]+)\s*\[\s*"\s*"\s*\]')  # a fold with no title: an arrow at it lands mid-row
+# The fold check reads every statement this way:
+# skip these lines, drop the labels and boxes' text, split statements at ";", then cut each at its links
+FOLD_SKIP_RE = re.compile(r"^(?:%%|(?:subgraph|end|direction|style|class|classDef|linkStyle|click)\b)")
+FOLD_LABEL_RE = re.compile(r"\|[^|]*\||\"[^\"]*\"|\[[^\]]*\]+|\([^)]*\)+|\{[^}]*\}+")
+FOLD_LINK_RE = re.compile(r"(--\s[^-]*?\s-->|<?(?:-{2,}|={2,}|-\.+-)[->ox]?|~~~)")
+PIPE_LABEL_RE = re.compile(r"\|[^|]*\|")  # an edge label in pipes, which may hold brackets that are not a box
+# A class drawn dashed: the style rules mark what is outside the project's control by stroke-dasharray
+DASHED_CLASS_RE = re.compile(r"^classDef\s+([\w,]+)\s.*stroke-dasharray")
+CLASS_LINE_RE = re.compile(r"^class\s+([\w,]+)\s+(\w+)")
+BREAK_RE = re.compile(r"<br\s*/?>", re.I)
+TEMPLATES_DIR = "templates"  # where the copy-me notes live, unless .obsidian/templates.json names another folder
+BASE_TAG_RE = re.compile(r"file\.hasTag\(\s*[\"']([^\"']+)[\"']\s*\)")
+BASE_FOLDER_RE = re.compile(r"file\.inFolder\(\s*[\"']([^\"']+)[\"']\s*\)")
 YAML_ANCHOR_RE = re.compile(r"^\s*(?:-\s+)*(?:[^\s'\"#&*][^:#\n]*:\s+)?[&*][A-Za-z0-9_][\w-]*(?:\s|$)", re.M)
 
 
@@ -314,6 +345,248 @@ def check_mermaid_edges(path, blocks, rep):
                 rep.add(path, f"Mermaid label is an id, not words: '{ln}'; say what moves in plain words", "warn")
 
 
+def fold_edges(block):
+    """Untitled folds (subgraph X[" "]) that a drawn arrow starts or ends at; invisible links (~~~) don't count."""
+    lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
+    untitled = {m.group(1) for ln in lines for m in [UNTITLED_FOLD_RE.match(ln)] if m}
+    hits = []
+    statements = (s for ln in lines if untitled and not FOLD_SKIP_RE.match(ln) for s in FOLD_LABEL_RE.sub("", ln).split(";"))
+    for stmt in statements:
+        parts = FOLD_LINK_RE.split(stmt)
+        for i in range(1, len(parts), 2):
+            if parts[i] == INVISIBLE_LINK:
+                continue
+            for side in (parts[i - 1], parts[i + 1]):
+                for end in side.split("&"):
+                    name = end.strip().split(":::")[0]
+                    if name in untitled and name not in hits:
+                        hits.append(name)
+    return hits
+
+
+def flow_edges(lines):
+    """Return (source, target, label, both ways) for each edge of a flowchart's lines, node shapes and classes dropped."""
+    edges = []
+    for ln in lines:
+        if FLOW_SKIP_RE.match(ln):
+            continue
+        ln = NODE_SHAPE_RE.sub(r"\1", re.sub(r":::\w+", "", ln))
+        for m in FLOW_EDGE_RE.finditer(ln):
+            label = (m.group(3) or m.group(4) or "").strip().strip('"').strip()
+            edges.append((m.group(1), m.group(5), label, bool(m.group(2))))
+    return edges
+
+
+def back_edges(edges, outside=frozenset()):
+    """Edges that point back up a numbered path. A box sits at the first step it starts; a box that starts none sits
+    just after the last step that reaches it. An edge is back when its target sits before its source. The last step
+    may close the loop: back to an outside (dashed) box the first step starts at or reaches, such as the reply to the chat."""
+    pos, sink, step = {}, {}, {}
+    for e in edges:
+        src, dst, label, both = e
+        m = STEP_RE.match(label)
+        if m and not both:
+            step[e] = int(m.group(1))
+            pos[src] = min(pos.get(src, float("inf")), step[e])
+            sink[dst] = max(sink.get(dst, 0), step[e] + 0.5)
+    pos.update({k: v for k, v in sink.items() if k not in pos})
+    entry = {box for e, n in step.items() if n == min(step.values()) for box in e[:2]} & outside if step else set()
+
+    def closes_loop(e):
+        return step.get(e) == max(step.values()) and e[1] in entry
+
+    return [e for e in edges if not e[3] and e[0] in pos and e[1] in pos and pos[e[1]] < pos[e[0]] and not closes_loop(e)]
+
+
+def outside_boxes(lines):
+    """The boxes of a flowchart drawn in a dashed class: the parts outside the project's control."""
+    dashed = {c for ln in lines for m in [DASHED_CLASS_RE.match(ln)] if m for c in m.group(1).split(",")}
+    boxes = set()
+    for ln in lines:
+        m = CLASS_LINE_RE.match(ln)
+        if m and m.group(2) in dashed:
+            boxes.update(m.group(1).split(","))
+        elif not FLOW_SKIP_RE.match(ln):
+            boxes.update(b for b, c in re.findall(r"(\w+):::(\w+)", NODE_SHAPE_RE.sub(r"\1", ln)) if c in dashed)
+    return boxes
+
+
+def repeated_parts(lines, anywhere):
+    """Box texts that two boxes of one flowchart draw: in different frames (the root is a frame too), or anywhere
+    when `anywhere`. Return (text, ids) per repeat; a frame's title is not a box."""
+    frames, first = [""], {}
+    for ln in lines:
+        m = FRAME_RE.match(ln)
+        if m:
+            frames.append(m.group(1))
+            continue
+        if ln == "end" and len(frames) > 1:
+            frames.pop()
+            continue
+        if FLOW_SKIP_RE.match(ln):
+            continue
+        for b in NODE_SHAPE_RE.finditer(PIPE_LABEL_RE.sub(" ", ln)):
+            text = b.group(0)[len(b.group(1)):].strip("[](){}>/\\ ").strip('"')
+            text = " ".join(BREAK_RE.sub(" ", text).split()).lower()
+            if text:
+                first.setdefault(b.group(1), (text, frames[-1]))
+    by_text = {}
+    for box, (text, frame) in first.items():
+        by_text.setdefault(text, []).append((box, frame))
+    return [(t, [b for b, _ in boxes]) for t, boxes in by_text.items()
+            if len(boxes) > 1 and (anywhere or len({f for _, f in boxes}) > 1)]
+
+
+def check_chart_shape(path, blocks, rep):
+    """Warn on spacing below Mermaid's default and on invisible links; an overview chart draws its main path, forward."""
+    name = os.path.basename(path)
+    legend = os.path.splitext(name)[0].lower() == LEGEND_NOTE.lower()
+    for i, block in enumerate(blocks, start=1):
+        squeezed = [f"{k} {v}" for k, v in SPACING_RE.findall(block) if int(v) < MERMAID_DEFAULT_SPACING]
+        if squeezed:
+            rep.add(path, f"Mermaid block {i} sets {', '.join(squeezed)}, below Mermaid's default {MERMAID_DEFAULT_SPACING}: "
+                          "labels crowd into the boxes; drop it and fold the chart into rows instead, only where "
+                          "every part stays drawn once", "warn")
+        lines = [ln.strip() for ln in block.split("\n") if ln.strip() and not ln.strip().startswith("%%")]
+        if not legend:
+            for ln in lines:
+                if INVISIBLE_LINK in ln:
+                    rep.add(path, f"Mermaid block {i} has an invisible link for layout: '{ln}'; steer the layout with "
+                                  "forward edges, the order of declarations or subgraphs", "warn")
+        kind = lines[0].split()[0] if lines else ""
+        if legend or kind not in ("flowchart", "graph"):
+            continue
+        overview = name.startswith(OVERVIEW_PREFIX)
+        frames = {m.group(1) for ln in lines[1:] for m in [FRAME_RE.match(ln)] if m}
+        linked = fold_edges(block)
+        if linked:
+            rep.add(path, f"Mermaid block {i} links the untitled fold(s) {', '.join(linked)}: Mermaid aims the arrow at "
+                          "the fold's middle, so it lands on whichever box sits there; give the fold a title that names "
+                          "the group, or draw the chain as one column", "warn")
+        for src, dst, label, _ in flow_edges(lines[1:]):
+            if STEP_RE.match(label) and src in frames and dst in frames:
+                rep.add(path, f"Mermaid block {i} has a step that runs frame to frame: {src} -> {dst} ({label}); one flow "
+                              "is never split into frames: draw the step from the part that does it to the part it "
+                              "reaches", "warn")
+        for text, boxes in repeated_parts(lines[1:], overview):
+            rep.add(path, f"Mermaid block {i} has a part drawn twice: '{text}' ({', '.join(boxes)}); one flow is never "
+                          "split into frames that draw a part twice: draw it once, and let the chart run past "
+                          "near square", "warn")
+        if not overview:
+            continue
+        edges = flow_edges(lines[1:])
+        labelled = sum(1 for e in edges if e[2])
+        if labelled > OVERVIEW_MAX_LABELLED_EDGES:
+            rep.add(path, f"overview chart has {labelled} labelled arrows, over {OVERVIEW_MAX_LABELLED_EDGES}: draw its "
+                          "main path only and move the side arrows to the zoomed notes", "warn")
+        for src, dst, label, _ in back_edges(edges, outside_boxes(lines[1:])):
+            rep.add(path, f"overview arrow points back up the path: {src} -> {dst} ({label or 'no label'}); draw it in "
+                          "a zoomed note; only the last step may close the loop, back to the outside part the path "
+                          "came in from", "warn")
+
+
+def templates_folder(vault):
+    try:
+        with open(os.path.join(vault, ".obsidian", "templates.json"), encoding="utf-8") as fh:
+            folder = json.load(fh).get("folder")
+    except (OSError, ValueError, AttributeError):
+        folder = None
+    return (folder or TEMPLATES_DIR).strip("/")
+
+
+def sub_headings(text):
+    """The note's headings below its title (## and deeper), outside code fences, folded for comparison."""
+    _, body, _ = split_frontmatter(text)
+    out, fence = [], None
+    for line in body.split("\n"):
+        fm = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if fm and fence is None:
+            fence = fm.group(1)
+        elif fm and line.strip().startswith(fence) and line.strip().strip("`~") == "":
+            fence = None
+        elif fence is None:
+            hm = HEADING_RE.match(line)
+            if hm and len(hm.group(1)) >= 2:
+                out.append(norm_heading(hm.group(2)).lower())
+    return out
+
+
+def check_templates(vault, notes, texts, rep, owned=None):
+    """A note type (a note's first tag) in use has a template, and each note of it keeps the template's headings;
+    a heading may add words after the template's own. Only an emitted note counts (one in the manifest, every note
+    when there is none) or a note with an id, so a plain doc with tags is left alone. A base that lists a type's notes
+    by tag leaves out the templates folder, else the template shows as a row."""
+    folder = templates_folder(vault)
+    tpl, uses = {}, {}
+    for path, data in sorted(notes.items()):
+        tags = data.get("tags")
+        tags = [tags] if isinstance(tags, str) else tags
+        if not isinstance(tags, list) or not tags:
+            continue
+        kind = str(tags[0])
+        if path.startswith(folder + "/"):
+            tpl.setdefault(kind, path)
+        elif owned is None or path in owned or data.get("id"):
+            uses.setdefault(kind, []).append(path)
+    for path, text in sorted(texts.items()):
+        if not path.endswith(".base"):
+            continue
+        data, err = yaml_load(text)
+        if err or not isinstance(data, dict):
+            continue
+        views = [v.get("filters") for v in data.get("views") or [] if isinstance(v, dict)] or [None]
+        for kind, tpath in sorted(tpl.items()):
+            if any(filter_value({"and": [data.get("filters"), v]}, tpath, kind) is not False
+                   for v in views) and any(kind == g or kind.startswith(g + "/") for g in BASE_TAG_RE.findall(text)):
+                rep.add(path, f"lists notes tagged '{kind}' and does not leave out {folder}/, so {tpath} shows as a "
+                              f"row: add '!file.inFolder(\"{folder}\")' to its top-level and", "warn")
+                break
+
+    for kind, paths in sorted(uses.items()):
+        if kind not in tpl:
+            rep.add(paths[0], f"{len(paths)} note(s) of type '{kind}' and no template for it in {folder}/: add a copy-me "
+                              "note with its properties and headings", "warn")
+            continue
+        need = sub_headings(texts[tpl[kind]])
+        for path in paths:
+            have = sub_headings(texts[path])
+            missing = [h for h in need if not any(x == h or (x.startswith(h) and not x[len(h)].isalnum()) for x in have)]
+            if missing:
+                shown = "', '".join(missing)
+                rep.add(path, f"missing its template's heading(s) '{shown}' ({tpl[kind]}); keep them, "
+                              "with words added after them if the note needs", "warn")
+
+
+def filter_value(node, path, tag):
+    """A base filter's value for one file (its path and its first tag): True, False, or None when the filter reads
+    anything but the file's folder and tags."""
+    if node is None:
+        return True
+    if isinstance(node, str):
+        s = node.strip()
+        neg = s.startswith("!")
+        m = BASE_FOLDER_RE.fullmatch(s.lstrip("!").strip())
+        g = BASE_TAG_RE.fullmatch(s.lstrip("!").strip())
+        if m:
+            v = path.startswith(m.group(1).strip("/") + "/")
+        elif g:
+            v = tag == g.group(1) or tag.startswith(g.group(1) + "/")
+        else:
+            return None
+        return (not v) if neg else v
+    if not isinstance(node, dict):
+        return None
+    for op, kids in node.items():
+        vals = [filter_value(k, path, tag) for k in (kids if isinstance(kids, list) else [kids])]
+        if op == "not":
+            op, vals = "and", [None if v is None else not v for v in vals]
+        if op == "and":
+            return False if False in vals else (True if all(vals) else None)
+        if op == "or":
+            return True if True in vals else (False if all(v is False for v in vals) else None)
+    return None
+
+
 def walk_strings(obj):
     if isinstance(obj, str):
         yield obj
@@ -460,7 +733,7 @@ def wait_column(col, formulas):
     expr = str(formulas.get(col[8:], "")) if col.startswith("formula.") else ""
     if not re.match(r"\s*list\((" + "|".join(WAIT_KEYS) + r")\)", expr) or ".length" in expr:
         return None  # a count or a status reads the waits but does not list them
-    return "owners" if "owner" in expr else "waits"
+    return "owners" if "owner" in expr or "owner" in name else "waits"  # named for owners, or reading them
 
 
 def check_wait_views(bases, rep):
@@ -713,6 +986,7 @@ def main():
         check_links(f, link_text, files, md_info, base_views, rep)
         check_tables(f, texts[f], rep)
         check_mermaid_edges(f, parsed[f][5], rep)
+        check_chart_shape(f, parsed[f][5], rep)
     for f, t in texts.items():
         if f.endswith(".canvas"):
             try:
@@ -728,6 +1002,7 @@ def main():
     check_plain_links(notes, files, rep)
     check_cases(notes, texts, files, rep, args.log_base, vault)
     check_diagram_copies(parsed, rep)
+    check_templates(vault, notes, texts, rep, owned)
 
     for key, kinds in sorted(prop_types.items()):
         if len(kinds) > 1:

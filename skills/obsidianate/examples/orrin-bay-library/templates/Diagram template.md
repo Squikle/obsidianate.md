@@ -25,8 +25,8 @@ flowchart TB
     B[a step]:::step
   end
 
-  P -->|1 call| B
-  S -.->|2 actor reads| A
+  P -->|1. call| B
+  S -.->|2. actor reads| A
   B ==>|last resort| X
 
   class A,B internal-link

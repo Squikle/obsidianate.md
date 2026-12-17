@@ -16,6 +16,8 @@ python3 <skill dir>/scripts/check_vault.py <vault>
 | Tables | Rows whose cell count differs from the header: an unescaped `\|` in a cell, inline code or `[[note\|alias]]` included |
 | Ids | Notes with an `id` property only: duplicate ids, a file name that does not start with its id, an id written as plain text instead of a link (`WARN`) |
 | Canvas | JSON errors, duplicate ids, edges to missing nodes, file nodes to missing files, literal `\n` |
+| Charts | Spacing below Mermaid's default (`nodeSpacing`, `rankSpacing` 50), an invisible link (`~~~`) outside the legend note, a part drawn twice in different frames of one flowchart, a step arrow that runs from one frame to another instead of part to part; in the overview `0a`, more than 12 labelled arrows, an arrow that points back up the numbered path other than the last step's return to the outside part it started at or reached, or a part drawn twice anywhere (`WARN`) |
+| Templates | A note type (a note's first tag) in use with no template in `templates/` (or the folder `.obsidian/templates.json` names), a note missing one of its template's headings, a base that lists a type with a template and does not leave the templates folder out (`WARN`); only emitted notes and notes with an `id` count, so a plain doc is left alone |
 | Waits (`waits_on`, `held_by`) | A ticked `blocked` that names nothing, a wait chain that comes back on itself, a view that shows what a row waits on but not the blockers' owners, an owner's note that embeds no view of what waits on it (`WARN`) |
 | Plain names | A plain name in a property one of whose values is a wikilink: it names the link to write, or says no note has the name (`WARN`). One lowercase word such as `nobody` is a placeholder and passes |
 | Cases (a note with an `owner` and a `## Log`) | More than 6 lines above the log; a `what` or first line that names its owner or starts with "ask"; a log line that is not `- YYYY-MM-DD: …`; a `wraps` that names no case or a case of the same owner; a done case outside an `Archive/` folder, an open one inside it. With `--log-base <rev>`, a log line that revision has which was changed, moved or removed (`WARN`) |
@@ -57,8 +59,10 @@ The `obsidian` command ships with the desktop app and talks to the running insta
 2. **Open the vault:** `open "obsidian://open?path=<url-encoded absolute path of the hub note>"` (macOS; `xdg-open` on Linux, `start ""` on Windows).
 3. **Errors:** `obsidian dev:debug on` once, then open each base and the hub note and run `obsidian dev:errors`.
 4. **Look:** `obsidian dev:screenshot` prints a PNG path; read the image. Check the hub note, every view of each base (switch views from the menu at the top of the base) and one note of each entity type.
-   - **Measure each diagram in the app,** not only in a headless Mermaid: Obsidian draws with its own renderer, and sizes differ (one full chart measured 3745 by 1448 px headless and 5518 by 581 px in Obsidian 1.15.1). Open the note in reading view, scroll it so every block renders, then `obsidian eval code="[...document.querySelectorAll('.mod-active .markdown-preview-view .mermaid > svg')].map(s => s.getAttribute('viewBox')).join(' | ')"`; the last two numbers are the natural width and height. Close the shell's stdin (`</dev/null`) when you call the CLI in a loop, or it reads the loop's input.
+   - **Measure each diagram in the app,** not only in a headless Mermaid: Obsidian draws with its own renderer, and sizes differ (one full chart measured 3745 by 1448 px headless and 5518 by 581 px in Obsidian 1.15.1). Open the note in reading view, scroll it so every block renders, then `obsidian eval code="[...document.querySelectorAll('.mod-active .markdown-preview-view .mermaid > svg')].map(s => s.getAttribute('viewBox')).join(' | ')"`; the last two numbers are the natural width and height. Measure a chart under the CSS of the note that shows it, because Obsidian's renderer packs a capped chart tighter (the overview `0a` lays out at 383 by 1084 in a hub that lifts the cap, 358 by 988 in its own note under the 720 px cap). Close the shell's stdin (`</dev/null`) when you call the CLI in a loop, or it reads the loop's input.
    - **Screenshot each new or changed diagram and look at its arrowheads:** a measure finds a size, not a missing head or one at the wrong end.
+   - **Count the heads against the arrows:** every arrow in the block has its head on the screenshot, at the right end; for the overview `0a`, each numbered step's.
+   - **Another session may drive the same window:** the app is one instance, so a screenshot can show another agent's note. Render a probe in a folder of its own (`_probe/`), open it in a tab of its own, screenshot, then close the tab and delete the folder; or measure without a note through the preview renderer, off screen.
    - **A full chart is readable, not only unclipped:** check it in a pane about 900 px wide (a 14-inch laptop with both sidebars open). The tall twin fills the pane's width and scrolls only down; the wide twin fills the frame's height and scrolls only sideways; box text is never under 10 px (the SVG's rendered width over its `viewBox` width, times 16). Smaller text, or a chart squeezed in both directions, means the note lacks `cssclasses: [full-chart-tall]` or `[full-chart-wide]`, or the snippet is off.
 5. **DOM, when a view looks empty:** `obsidian dev:dom selector="<css selector>" text` prints the text of the matching elements.
 
@@ -99,6 +103,7 @@ A diagram can render, fit and still say the wrong thing. This test is a must for
    - writes left out, so the chart shows only reads and nothing seems to fill the store;
    - a label that reads backwards: a read drawn from its reader to what it reads, or a read label without its reader;
    - a part shown doing another part's job, such as a self-call for a write or a hand-over;
+   - a part drawn twice, so one flow reads as two or three charts;
    - a label that needs the table: an id or a group code (`C3`, `K2-K4`) instead of words;
    - reader text about how the chart was made: sizes, the band, what changed ([design.md](design.md#3-short-notes-one-fact-in-one-place)).
 4. Redraw each chart that fails, by the layout rules ([obsidian-syntax.md](obsidian-syntax.md#mermaid-style)), then read it cold again, and check the legend still draws exactly the kinds the charts use.
@@ -107,7 +112,7 @@ Hand the test over as a table, one row per chart:
 
 | Chart | What a cold reader concludes | Matches the design | Each mismatch, by arrow |
 |---|---|---|---|
-| `1a Which way does a book request travel` | a visitor asks the desk; the desk looks on the shelves; a slip goes to the stacks, and the book comes back on the van to the hold shelf | yes | none |
+| `1a Which way does a book request travel` | a visitor asks the desk; the desk looks on the shelves; its slip joins the pick list, which the stacks fill, and the book goes boxed on the van to the hold shelf | yes | none |
 | a chart of the catalogue and its scanners | the catalogue reads the scanners; nothing writes the catalogue | no | `new loans`: a read drawn from its reader, with no reader named; the scanners' write to the catalogue is missing |
 
 A fresh reviewer repeats the test on the head commit, without the author's table, and compares the two.

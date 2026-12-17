@@ -10,11 +10,13 @@ Read this file first, then [[README]]. The vault holds what the Eastside opening
 5. Numbers come from `M-nn` notes, which link their raw file. Cite notes as `[[links]]`. Say "not in the vault" rather than guess.
 
 ## 2. Change the vault
-1. Edit in place: change the lines that changed, and keep each fact in one note.
-2. Never edit what `tools/derive.py` writes: `blocks` lists and `reports/Status.md`.
-3. Run `python3 tools/derive.py`, then the skill's `scripts/check_vault.py` on this folder. Both must be clean.
-4. Add one note to `changelog/`, named `YYYY-MM-DD <title>`. Never edit an old entry; a correction is a new entry.
-5. This folder is already a vault (`.obsidianate/vault.json`); never ask whether to rebuild it, and never offer the style again.
+1. Load the obsidianate skill first (`skills/obsidianate/SKILL.md` in the skill's repo) and do the whole change by it.
+2. A new note starts from its type's template in `templates/`: copy it, keep its properties and headings, then fill them in. A new type gets its template in the same change.
+3. Edit in place: change the lines that changed, and keep each fact in one note.
+4. Never edit what `tools/derive.py` writes: `blocks` lists and `reports/Status.md`.
+5. Run `python3 tools/derive.py`, then the skill's `scripts/check_vault.py` on this folder. Both must be clean.
+6. Add one note to `changelog/`, named `YYYY-MM-DD <title>`. Never edit an old entry; a correction is a new entry.
+7. This folder is already a vault (`.obsidianate/vault.json`); never ask whether to rebuild it, and never offer the style again.
 
 ## 3. Close an item
 Set `done: true`. For a decision also fill `outcome` with the answer and its source. Then run `tools/derive.py`. Status, "waits on" and "unblocks N" update by themselves.

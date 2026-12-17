@@ -6,7 +6,7 @@ what: "the way a request for a book that is not on the Eastside shelves travels 
 
 A request starts at the Eastside desk, is filled from the main branch stacks, and comes back on the courier van to the hold shelf. A book the main branch does not hold first comes from the regional loan network: step 4 in [[2a What happens when a visitor asks for a book that is not on the shelf]], which also has the order of the calls.
 
-*Figure 1a: the path of one request, a row at a time from the top. Numbers 1 to 6 are the steps in the table below. Each rounded box with a note opens it.*
+*Figure 1a: the path of one request, top to bottom. Numbers 1 to 6 are the steps in the table below. Each rounded box with a note opens it.*
 
 ```mermaid
 flowchart TB
@@ -16,24 +16,12 @@ flowchart TB
   classDef person fill:#a855f733,stroke:#a855f7
   classDef external fill:#64748b33,stroke:#64748b,stroke-dasharray:4 3
 
-  subgraph S1[" "]
-    direction LR
-    VIS([visitor]):::person -->|1 asks| DESK(Tamsin Vale):::actor
-    SHELF[(Eastside shelves)]:::store -.->|2 desk looks| DESK
-  end
-  subgraph S2[" "]
-    direction LR
-    STACKS[(closed stacks)]:::store -.->|4 pulled| PICK[pick list]:::step
-  end
-  subgraph S3[" "]
-    direction LR
-    VAN{{courier van}}:::external -->|6 next morning| HOLD[(hold shelf)]:::store
-  end
-  S1 -->|3 slip for tomorrow's list| S2
-  S2 -->|5 boxed for the van| S3
-  style S1 fill:none,stroke:none
-  style S2 fill:none,stroke:none
-  style S3 fill:none,stroke:none
+  VIS([visitor]):::person -->|1. asks| DESK(Tamsin Vale):::actor
+  SHELF[(Eastside shelves)]:::store -.->|2. desk looks| DESK
+  DESK -->|"3. slip for<br>tomorrow's list"| PICK[pick list]:::step
+  STACKS[(closed stacks)]:::store -.->|4. pulled| PICK
+  PICK -->|5. boxed for the van| VAN{{courier van}}:::external
+  VAN -->|6. next morning| HOLD[(hold shelf)]:::store
 
   class DESK internal-link
 ```
