@@ -64,7 +64,7 @@ FLOW_SKIP_RE = re.compile(r"^(?:subgraph|end|class|classDef|style|linkStyle|dire
 _TXT = r'(?:"[^"]*"|[^"])*?'  # a box's text; a quoted part may hold brackets: A["x [y] z"]
 NODE_SHAPE_RE = re.compile(r"(\w+)(?:\(\[{0}\]\)|\[\[{0}\]\]|\[\({0}\)\]|\(\({0}\)\)|\{{\{{{0}\}}\}}|\[{0}\]|\({0}\)|\{{{0}\}}|>{0}\])"
                            .format(_TXT))
-# A flowchart edge: source, a "<" for both ways, a label inline (A -- 2 events --> B) or in pipes (A -->|2| B), target
+# A flowchart edge: source, a "<" for both ways, a label inline (A -- 2 slips --> B) or in pipes (A -->|2| B), target
 FLOW_EDGE_RE = re.compile(r"(\w+)\s*(<)?(?:(?:--|==|-\.)\s+([^|]+?)\s+(?:-->|==>|\.->)|(?:-->|-\.->|==>|---|-\.-|===)"
                           r"(?:\|([^|]*)\|)?)\s*(?=(\w+))")
 FRAME_RE = re.compile(r"^subgraph\s+(\w+)")  # a frame opens; its title is not a part
@@ -380,7 +380,7 @@ def flow_edges(lines):
 def back_edges(edges, outside=frozenset()):
     """Edges that point back up a numbered path. A box sits at the first step it starts; a box that starts none sits
     just after the last step that reaches it. An edge is back when its target sits before its source. The last step
-    may close the loop: back to an outside (dashed) box the first step starts at or reaches, such as the reply to the chat."""
+    may close the loop: back to an outside (dashed) box the first step starts at or reaches, such as the answer back to the loan network."""
     pos, sink, step = {}, {}, {}
     for e in edges:
         src, dst, label, both = e
