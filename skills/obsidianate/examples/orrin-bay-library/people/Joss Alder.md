@@ -5,7 +5,7 @@ role: "Facilities"
 ---
 # Joss Alder
 
-Looks after the unit: the floor plan, the shelving order and the fitting.
+Looks after the unit: the [[Floor plan|floor plan]], the shelving order and the fitting.
 
 ![[Work.base#This owner]]
 

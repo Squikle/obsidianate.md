@@ -41,7 +41,7 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 | `people/` | One note per owner, embedding the `This owner` view |
 | `requirements/` | Official wording, verbatim with its source, and a short summary beside it |
 | `measurements/`, `raw/` | A short summary per measurement; the full counts, never edited |
-| `concepts/`, `reference/` | Glossary, floor plan, the diagram legend, these rules |
+| `concepts/`, `reference/` | Glossary, [[Floor plan\|floor plan]], the diagram legend, these rules |
 | `diagrams/` | Mermaid diagrams numbered as a zoom series (`1a` structure, `2a` a flow, `3a` relations, `4a` states, `5a` time); each title is a question |
 | `attachments/`, `images/` | Documents received; pictures (the plan is SVG text, so a model can read it) |
 | `changelog/` | One append-only note per change; the index is `All changes` |
