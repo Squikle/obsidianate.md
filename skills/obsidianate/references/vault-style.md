@@ -38,8 +38,8 @@ The snippet is made for a note laid out scannable first ([design.md](design.md#3
 
 | Item | State | Owner |
 |---|---|---|
-| [[D-02 Where the children's corner goes\|D-02 Where the children's corner goes]] | open | [[Mira Thorne]] |
-| [[T-04 Order the shelving\|T-04 Order the shelving]] | waits on D-02 | [[Joss Alder]] |
+| [[D-02 Where the children's corner goes]] | open | [[Mira Thorne]] |
+| [[T-04 Order the shelving]] | waits on D-02 | [[Joss Alder]] |
 | [[T-03 Fit the shelving in the reading room\|T-03 Fit the shelving]] | waits on T-04 | [[Joss Alder]] |
 
 > [!info]- Details

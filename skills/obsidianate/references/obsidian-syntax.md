@@ -59,8 +59,6 @@ Frontmatter is YAML between `---` lines at the very top of the file.
 ---
 tags:
   - shop/service
-aliases:
-  - Billing service
 status: Blocked
 owners:
   - "[[Payments team]]"
@@ -70,6 +68,7 @@ done: false
 ```
 
 - **Quote every wikilink:** an unquoted `[[X]]` is a nested YAML list, not a link.
+- **`aliases` go on concept notes only** ([design.md](design.md#8-keywords-how-a-reader-or-model-finds-a-note-by-a-word)); the checker warns on them anywhere else.
 - **A value is a link only when the whole value is one wikilink.** A Base, and the Properties panel, render
   `"[[Fix login|🔧 Fix login]]"` as a link and `"🔧 [[Fix login]]"` as plain text; so does `"Due: [[Fix login]], [[Add search]]"`.
   Put an icon or a label in the alias, and give a list one link per item: `["[[Fix login|🔧 Fix login]]", "[[Add search|🔧 Add search]]"]`.

@@ -13,8 +13,8 @@ NOTES = {
     "concepts/Hold shelf.md": "---\ntags: [x]\n---\n# Hold shelf\n",
     "concepts/All concepts.md": "---\ntype: view\n---\n# All concepts\n",
     "desk/Return slot.md": "---\ntype: concept\naliases:\n  - drop box\n  - \"book drop\"\n---\n# Return slot\n",
-    "concepts/Glossary.md": "---\nwhat: x\n---\n# Glossary\n## ILL\nx\n## ILL desk\nx\n## ISBN\nx\n## ID\nx\n"
-                            "## Loan, renewal\nx\n## `due_date`\nx\n## C# shelf\nx\n",
+    "concepts/Glossary.md": "---\nwhat: x\n---\n# Glossary\n## ILL\nx\n## hold shelf\nx\n## ILL desk\nx\n## ISBN\nx\n"
+                            "## ID\nx\n## Loan, renewal\nx\n## `due_date`\nx\n## C# shelf\nx\n",
 }
 
 
@@ -50,7 +50,7 @@ class Terms(unittest.TestCase):
         ("ILL and ILL.\nILL.\n", f"{ILL} and ILL.\nILL.\n"),
         ("| a | ILL |\n", "| a | [[Interlibrary loan\\|ILL]] |\n"),
         ("> | a | ILL |\n", "> | a | [[Interlibrary loan\\|ILL]] |\n"),
-        ("`ILL` x\n```mermaid\nA[ILL] --> B\n```\n~~~\nILL\n~~~\n", None),
+        ("`ILL` x\n```mermaid\nA[ILL] --> B\n```\n~~~\nILL\n~~~\n````md\n```\nILL\n```\n````\n", None),
         ("# ILL\n## On ILL\n> [!info]- ILL\n", None),
         ("https://x.io/ILL and [ILL](https://x.io) and <https://x.io/ILL> and [ILL][1]\n", None),
         ("[[Other|ILL]] and ![[ILL pictured]]\n", None),
@@ -102,6 +102,9 @@ class Terms(unittest.TestCase):
                     continue
                 first = next(n for n, (a, b) in enumerate(zip(text.split("\n"), fixed.split("\n")), 1) if a != b)
                 self.assertTrue(got and got[0].startswith(f"line {first}: unlinked term '"), got)
+        self.assertEqual(terms.warnings({**NOTES, "plan/A.md": FM + "| a | ILL |\n"}),
+                         [("plan/A.md", "line 4: unlinked term 'ILL'; link its first mention as "
+                                        "[[Interlibrary loan\\|ILL]] (check_vault.py --fix-links does it)")])
         self.assertEqual(terms.warnings({**NOTES, "plan/A.md": FM + "ILL and ISBN\n"}),
                          [("plan/A.md", f"line 4: unlinked term 'ILL'; link its first mention as {ILL} "
                                         "(check_vault.py --fix-links does it)"),

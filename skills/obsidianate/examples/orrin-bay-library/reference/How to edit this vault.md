@@ -13,7 +13,7 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 - **One fact in one note.** Elsewhere link `[[note#Heading|label]]`; a table a base already shows is embedded, never copied.
 - **Size budget** (prose lines; frontmatter, tables and embeds do not count): task 20, decision 30, home 60, measurement summary 40. Longer evidence goes to `raw/`.
 - **An id in text is a link.** Ids are `T-nn`, `D-nn`, `M-nn`; numbers are never reused.
-- **No `aliases`.** Rename a note with its links instead.
+- **`aliases` on concept notes only.** Rename other notes with their links instead.
 - **Official text keeps its original words.** A requirement is quoted verbatim with its source in `requirements/`; a summary or diagram sits beside it, never in its place, and other notes link to it.
 - **Prefer a diagram or a table to long prose for concepts and flows,** and caption every diagram in one line. Pick the diagram kind by what the note shows (connections, order of calls, relations, states, time); Mermaid diagrams follow [[Diagram legend]]. Copy `templates/Diagram template.md` (flowchart) or `templates/Sequence template.md`, or the finished diagram of another kind.
 - **Closing** is one checkbox. A closed note shrinks to a three-line stub.

@@ -17,7 +17,7 @@ CONCEPT_TYPE = "concept"  # the `type` value that makes a note a concept whereve
 SKIP_DIRS = {"changelog", "journal", "raw", "templates", "archive"}
 LOG_HEADING = "## Log"  # an append-only log section: its lines keep their words
 MIN_LEN = 3  # a term of 2 characters or fewer reads as a plain word
-FENCE_RE = re.compile(r"^\s*(?:>\s*)*(```|~~~)")
+FENCE_RE = re.compile(r"^\s*(?:>\s*)*(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"^(#{1,6}) ")
 # Headings and callout titles keep their text.
 TITLE_RE = re.compile(r"^\s*(?:#{1,6} |(?:>\s*)+\[!)")
@@ -72,19 +72,28 @@ def is_concept(rel, text):
 
 def term_index(notes):
     """{term: link target}: each concept's name and aliases, then each one-term Glossary heading no concept owns."""
-    index = {}
+    index, seen = {}, set()
+
+    def add(term, target):
+        if len(term) < MIN_LEN:
+            return
+        key = term[0].lower() + term[1:]
+        if key not in seen:
+            seen.add(key)
+            index[term] = target
+
     for rel, text in sorted(notes.items()):
         if is_concept(rel, text):
             stem = os.path.basename(rel)[:-3]
             for term in [stem] + aliases(text):
-                index.setdefault(term, stem)
+                add(term, stem)
     glossaries = sorted(rel for rel in notes if is_glossary(rel))
     for rel in glossaries:
         name = "Glossary" if len(glossaries) == 1 else rel[:-3]
         for head in GLOSSARY_TERM_RE.findall(notes[rel]):
             if not NOT_TERM_RE.search(head):
-                index.setdefault(head, f"{name}#{head}")
-    return {t: g for t, g in index.items() if len(t) >= MIN_LEN}
+                add(head, f"{name}#{head}")
+    return index
 
 
 def term_regex(index):
@@ -108,8 +117,12 @@ def plain_lines(text):
             continue
         m = FENCE_RE.match(line)
         if m:
-            fence = None if fence == m.group(1) else (fence or m.group(1))
-            continue
+            if fence is None:
+                fence = m.group(1)
+                continue
+            if m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip():
+                fence = None
+                continue
         if fence:
             continue
         h = HEADING_RE.match(line)
@@ -177,7 +190,8 @@ def warnings(notes, scope=None):
         for target, (i, a, b) in sorted(first_mentions(rel, notes[rel], index, regex).items(), key=lambda kv: kv[1]):
             said = lines[i][a:b]
             out.append((rel, f"line {i + 1}: unlinked term '{said}'; link its first mention as "
-                             f"{link(target, said, False)} (check_vault.py --fix-links does it)"))
+                             f"{link(target, said, bool(TABLE_ROW_RE.match(lines[i])))} "
+                             "(check_vault.py --fix-links does it)"))
     return out
 
 
@@ -207,7 +221,7 @@ def fix_vault(vault, files, scope=None):
     if os.path.exists(mpath):
         with open(mpath, encoding="utf-8") as fh:
             manifest = json.load(fh)
-    changed = []
+    changed, dirty = [], False
     for rel, text in sorted(notes.items()):
         if scope is not None and rel not in scope:
             continue
@@ -220,7 +234,8 @@ def fix_vault(vault, files, scope=None):
         key = next((k for k in manifest if k.replace("\\", "/") == rel), None)
         if key is not None and manifest[key] == sha(text.replace("\r\n", "\n")):
             manifest[key] = sha(new.replace("\r\n", "\n"))
-    if changed and manifest:
+            dirty = True
+    if dirty:
         with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(manifest, fh, indent=2, sort_keys=True)
             fh.write("\n")
