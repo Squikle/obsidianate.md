@@ -2,7 +2,7 @@
 """Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits, copied diagrams.
 
 Usage:
-  python3 check_vault.py VAULT [--all-errors]
+  python3 check_vault.py VAULT [--all-errors] [--fix-links]
 
 Stdlib only. YAML is parsed with PyYAML when installed, else with `ruby -ryaml`.
 When neither exists, YAML syntax is not checked and the summary says so.
@@ -10,6 +10,10 @@ When neither exists, YAML syntax is not checked and the summary says so.
 Problems in files listed in VAULT/.obsidianate/manifest.json are ERRORs.
 Problems in other files (pre-existing docs) are WARNs, unless --all-errors is set
 or no manifest exists. Exit status is 1 when there is at least one ERROR.
+
+Terms (terms.py): a note's first plain mention of a concept note's name or alias, or of a
+Glossary heading, is a WARN until the note links it. --fix-links writes those links first,
+in the same files whose problems are ERRORs, then checks the result; a rerun changes nothing.
 """
 import argparse
 import json
@@ -18,6 +22,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terms  # noqa: E402
 
 VIEW_TYPES = {"table", "cards", "list", "map", "kanban"}
 SUMMARIES = {"Average", "Min", "Max", "Sum", "Range", "Median", "Stddev", "Earliest", "Latest",
@@ -36,7 +43,7 @@ LEGEND_NOTE = "Diagram legend"  # the one note every diagram embeds its legend f
 # Properties that never hold links; a placeholder (`nobody`, `none`) is one lowercase word and names no note.
 NOT_LINK_KEYS = ("tags", "aliases", "cssclasses")
 PLACEHOLDER_RE = re.compile(r"^[a-z]+(?:/[a-z]+)?$")
-CASE_LOG = "## Log"  # the heading that makes a note with an `owner` a case
+CASE_LOG = terms.LOG_HEADING  # the heading that makes a note with an `owner` a case
 CASE_TOP_LINES = 6  # the most non-blank lines a case holds above its log
 CASE_ARCHIVE = "Archive"  # the folder a done case moves to
 LOG_LINE_RE = re.compile(r"- \d{4}-\d{2}-\d{2}: \S")
@@ -678,6 +685,8 @@ def main():
     ap.add_argument("vault")
     ap.add_argument("--all-errors", action="store_true")
     ap.add_argument("--log-base", metavar="REV", help="a git revision whose case log lines must be kept unchanged")
+    ap.add_argument("--fix-links", action="store_true",
+                    help="link the first plain mention of each term before checking, in the files held to ERRORs")
     args = ap.parse_args()
     vault = os.path.abspath(args.vault)
 
@@ -689,6 +698,10 @@ def main():
     rep = Report(owned, args.all_errors)
 
     files = sorted(walk(vault))
+    scope = None if owned is None or args.all_errors else owned
+    linked = terms.fix_vault(vault, files, scope) if args.fix_links else []
+    for f in linked:
+        print("LINKED " + f)
     texts, md_info, base_views, prop_types, ids, notes, base_data = {}, {}, {}, {}, {}, {}, {}
     for f in files:
         if f.endswith((".md", ".base", ".canvas")):
@@ -728,6 +741,9 @@ def main():
     check_plain_links(notes, files, rep)
     check_cases(notes, texts, files, rep, args.log_base, vault)
     check_diagram_copies(parsed, rep)
+    notes_md = {f: t for f, t in texts.items() if f.endswith(".md")}
+    for f, msg in terms.warnings(notes_md) + terms.alias_warnings(notes_md):
+        rep.add(f, msg, "warn")
 
     for key, kinds in sorted(prop_types.items()):
         if len(kinds) > 1:
@@ -741,7 +757,8 @@ def main():
     engine = yaml_engine()
     print(f"errors: {len(rep.errors)}, warnings: {len(rep.warns)}, files: {len(texts)}, "
           f"yaml: {engine if engine != 'none' else 'NOT CHECKED (install PyYAML or ruby)'}, "
-          f"scope: {'manifest' if owned is not None and not args.all_errors else 'all files'}")
+          f"scope: {'manifest' if owned is not None and not args.all_errors else 'all files'}"
+          + (f", linked: {len(linked)}" if args.fix_links else ""))
     return 1 if rep.errors else 0
 
 
