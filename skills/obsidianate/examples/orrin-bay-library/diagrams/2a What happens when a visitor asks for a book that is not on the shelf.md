@@ -4,7 +4,7 @@ what: "the calls from a visitor's question at the desk to the book on the hold s
 ---
 # What happens when a visitor asks for a book that is not on the shelf?
 
-Tamsin checks the shelves first; only a missing book becomes a slip for the main branch, which is filled the next morning. The wider picture is [[1a Which way does a book request travel]].
+Tamsin checks the shelves first; only a missing book becomes a slip for the [[Glossary|main branch]], which is filled the next morning. The wider picture is [[1a Which way does a book request travel]].
 
 *Figure 2a: who calls whom, in order. Numbers are the steps in the table below; dashed arrows are a look-up or a reply that comes later.*
 

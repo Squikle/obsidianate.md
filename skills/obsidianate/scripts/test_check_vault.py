@@ -1,11 +1,16 @@
 """Tests for check_vault.py. Run: python3 -X utf8 -m unittest discover -s skills/obsidianate/scripts -p 'test_*.py'"""
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import emit_notes  # noqa: E402
+
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check_vault.py")
+EXAMPLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "orrin-bay-library")
 FLOW = "```mermaid\nflowchart LR\n  A[Code] --> B(Model)\n```\n"
 FLOW_SPACED = "```mermaid\nflowchart LR\n    A[Code]   -->  B(Model)\n\n```\n"
 OTHER = "```mermaid\nflowchart LR\n  C[Code] --> D[(Store)]\n```\n"
@@ -207,6 +212,136 @@ class PlainLinks(unittest.TestCase):
                 self.assertEqual(len(warns), count, lines)
                 for line in warns:
                     self.assertIn(text, line)
+
+
+class TermLinks(unittest.TestCase):
+    """A note links the first mention of each term; --fix-links writes those links in the checker's scope."""
+
+    CONCEPT = "---\ntype: concept\naliases: [ILL]\n---\n# Interlibrary loan\n"
+    NOTE = "---\nwhat: x\n---\nAsk for an ILL.\n"
+    LINKED = "---\nwhat: x\n---\nAsk for an [[Interlibrary loan|ILL]].\n"
+
+    def fix(self, notes, owned, args):
+        """Run --fix-links twice; (each run's output lines, each note's text after the first run, the manifest)."""
+        with tempfile.TemporaryDirectory() as vault:
+            for name, body in notes.items():
+                os.makedirs(os.path.dirname(os.path.join(vault, name)), exist_ok=True)
+                with open(os.path.join(vault, name), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(body)
+            if owned is not None:
+                os.makedirs(os.path.join(vault, ".obsidianate"))
+                with open(os.path.join(vault, ".obsidianate", "manifest.json"), "w", encoding="utf-8") as fh:
+                    json.dump({rel: emit_notes.sha(notes[rel]) for rel in owned}, fh)
+            outs, after = [], None
+            for _ in range(2):
+                p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, vault, "--fix-links", *args],
+                                   capture_output=True, text=True, encoding="utf-8")
+                outs.append(p.stdout.splitlines())
+                if after is None:
+                    after = {}
+                    for name in notes:
+                        with open(os.path.join(vault, name), encoding="utf-8", newline="") as fh:
+                            after[name] = fh.read()
+            manifest = None
+            if owned is not None:
+                with open(os.path.join(vault, ".obsidianate", "manifest.json"), encoding="utf-8") as fh:
+                    manifest = json.load(fh)
+        return outs, after, manifest
+
+    GLOSSARY = "---\nwhat: x\n---\n# Glossary\n\n- **Reading room:** the front room.\n"
+
+    def test_check(self):
+        lines, rc = run_lines({"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE,
+                               "people/Ann.md": "---\naliases: [Annie]\n---\n# Ann\n", "plan/Plain.md": "An ILL.\n",
+                               "reference/Glossary.md": self.GLOSSARY,
+                               "plan/B.md": "---\nwhat: x\n---\n| Room | Use |\n|---|---|\n| reading room | x |\n"})
+        self.assertEqual(rc, 0, lines)
+        self.assertEqual([line for line in lines if "unlinked term" in line],
+                         ["WARN  plan/A.md: line 4: unlinked term 'ILL'; link its first mention as "
+                          "[[Interlibrary loan|ILL]] (check_vault.py --fix-links does it)",
+                          "WARN  plan/B.md: line 6: unlinked term 'reading room'; link its first mention as "
+                          "[[Glossary\\|reading room]] (check_vault.py --fix-links does it)"])
+        self.assertEqual([line.split(":")[0] for line in lines if "'aliases'" in line], ["WARN  people/Ann.md"])
+
+    def test_check_flag(self):
+        """--check writes nothing, like no flag; it and --fix-links exclude each other."""
+        notes = {"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE}
+        with tempfile.TemporaryDirectory() as vault:
+            for name, body in notes.items():
+                os.makedirs(os.path.dirname(os.path.join(vault, name)), exist_ok=True)
+                with open(os.path.join(vault, name), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(body)
+            for args, rc, said in (([], 0, "unlinked term 'ILL'"), (["--check"], 0, "unlinked term 'ILL'"),
+                                   (["--check", "--fix-links"], 2, "not allowed with argument")):
+                with self.subTest(args):
+                    p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, vault, *args],
+                                       capture_output=True, text=True, encoding="utf-8")
+                    self.assertEqual(p.returncode, rc, p.stdout + p.stderr)
+                    self.assertIn(said, p.stdout + p.stderr)
+                    with open(os.path.join(vault, "plan/A.md"), encoding="utf-8", newline="") as fh:
+                        self.assertEqual(fh.read(), self.NOTE)
+
+    def test_settings(self):
+        """A word in `not_terms` of .obsidianate/vault.json links nothing, in any case, and a malformed one is read as
+        none; the templates folder .obsidian/templates.json names keeps its words and gives no term."""
+        notes = {"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE}
+        desk = "---\nwhat: x\n---\nAt the Front desk.\n"
+        cases = [
+            # (case, the files added, the notes after --fix-links, the notes --check warns on)
+            ("no settings", {}, {"plan/A.md": self.LINKED}, ["plan/A.md"]),
+            ("a word that is no term", {".obsidianate/vault.json": '{"docs": "built", "not_terms": ["ill"]}'},
+             {"plan/A.md": self.NOTE}, []),
+            ("not_terms that is no list", {".obsidianate/vault.json": '{"not_terms": "ILL"}'},
+             {"plan/A.md": self.LINKED}, ["plan/A.md"]),
+            ("settings that are no JSON", {".obsidianate/vault.json": '{"not_terms": ['},
+             {"plan/A.md": self.LINKED}, ["plan/A.md"]),
+            ("the templates folder", {".obsidian/templates.json": '{"folder": "copy-me"}', "copy-me/Note.md": self.NOTE,
+                                      "copy-me/Front desk.md": "---\ntype: concept\n---\n# Front desk\n",
+                                      "plan/B.md": desk},
+             {"plan/A.md": self.LINKED, "copy-me/Note.md": self.NOTE, "plan/B.md": desk}, ["plan/A.md"]),
+        ]
+        for case, added, want, warned in cases:
+            with self.subTest(case):
+                lines, rc = run_lines({**notes, **added})
+                self.assertEqual(rc, 0, lines)
+                self.assertEqual([line.split()[1][:-1] for line in lines if "unlinked term" in line], warned, lines)
+                _, after, _ = self.fix({**notes, **added}, None, [])
+                for name, text in want.items():
+                    self.assertEqual(after[name], text, name)
+
+    def test_example_is_clean(self):
+        """The worked example passes every check, its term links included."""
+        p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, EXAMPLE, "--check"],
+                           capture_output=True, text=True, encoding="utf-8")
+        lines = p.stdout.splitlines()
+        self.assertEqual((p.returncode, lines[-1].split(", files")[0]), (0, "errors: 0, warnings: 0"), lines)
+
+    def test_fix_links(self):
+        cases = [
+            # (case, the notes, the manifest's notes or None, flags, the texts after, each run's LINKED notes)
+            ("no manifest: every note", {"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE,
+                                         "plan/B.md": self.NOTE.replace("\n", "\r\n")}, None, [],
+             {"plan/A.md": self.LINKED, "plan/B.md": self.LINKED.replace("\n", "\r\n")}, [["plan/A.md", "plan/B.md"], []]),
+            ("a manifest: only its notes", {"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE,
+                                            "plan/B.md": self.NOTE}, ["plan/A.md"], [],
+             {"plan/A.md": self.LINKED, "plan/B.md": self.NOTE}, [["plan/A.md"], []]),
+            ("a manifest and --all-errors: every note", {"concepts/Interlibrary loan.md": self.CONCEPT,
+                                                         "plan/A.md": self.NOTE, "plan/B.md": self.NOTE},
+             ["plan/A.md"], ["--all-errors"], {"plan/A.md": self.LINKED, "plan/B.md": self.LINKED},
+             [["plan/A.md", "plan/B.md"], []]),
+            ("no concept and no glossary", {"plan/A.md": self.NOTE, "people/Ann.md": "---\nwhat: x\n---\n# Ann\n"},
+             None, [], {"plan/A.md": self.NOTE}, [[], []]),
+        ]
+        for case, notes, owned, args, want, linked in cases:
+            with self.subTest(case):
+                outs, after, manifest = self.fix(notes, owned, args)
+                for name, text in want.items():
+                    self.assertEqual(after[name], text)
+                self.assertEqual([[line.split(" ", 1)[1] for line in out if line.startswith("LINKED")] for out in outs],
+                                 linked, outs)
+                self.assertIn(f"linked: {len(linked[0])}", outs[0][-1])
+                if owned is not None:
+                    self.assertEqual(manifest["plan/A.md"], emit_notes.sha(self.LINKED))
 
 
 class MermaidEdges(unittest.TestCase):

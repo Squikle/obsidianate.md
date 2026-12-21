@@ -9,7 +9,7 @@ Received 2026-12-09 from Kettle and Plane Joinery, quote Q-2210, kept as receive
 | Item | Quantity | Price |
 |---|---:|---:|
 | Oak-veneer bay, 2.1 m high, 0.9 m wide | 14 | £5,600 |
-| Low bay for the children's corner, 1.1 m high | 4 | £880 |
+| Low bay for the [[Glossary\|children's corner]], 1.1 m high | 4 | £880 |
 | Fitting, two days | 1 | £360 |
 | **Total** | | **£6,840** |
 

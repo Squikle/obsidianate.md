@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "obsidianate",
-      "version": "12",
+      "version": "13",
       "files": [
         "SKILL.md",
         "references/modeling.md",
@@ -15,6 +15,7 @@
         "references/vault-style.md",
         "scripts/emit_notes.py",
         "scripts/check_vault.py",
+        "scripts/terms.py",
         "scripts/rebuild.py",
         "assets/wide-notes.css",
         "examples/orrin-bay-library/.obsidian/appearance.json",

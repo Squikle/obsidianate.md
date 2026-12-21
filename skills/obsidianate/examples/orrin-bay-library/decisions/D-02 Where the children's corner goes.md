@@ -12,7 +12,7 @@ done: false
 
 **Agent rule:** Do not order, label or fit anything for the corner until this decision is closed; the shelving order and the labels both wait on it.
 
-**Question for Mira:** Should the children's corner stand at the front window (A) or in the back corner of the reading room (B)? Both spots are on the [[Floor plan]].
+**Question for Mira:** Should the [[Glossary|children's corner]] stand at the front window (A) or in the back corner of the [[Glossary|reading room]] (B)? Both spots are on the [[Floor plan]].
 
 ## Options
 1. **B, the back corner: recommended.** Quiet, away from the street, and the 4 low bays fit the wall. Parents cross the reading room to reach it.

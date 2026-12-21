@@ -12,7 +12,7 @@ done: false
 
 **Agent rule:** Do not schedule the fitting before the shelving arrives; the joiner's lead time is four weeks from the order.
 
-**What Joss does:** Fit 14 bays in the reading room and 4 low bays in the children's corner, then hand the room to Tamsin.
+**What Joss does:** Fit 14 bays in the [[Glossary|reading room]] and 4 low bays in the [[Glossary|children's corner]], then hand the room to Tamsin.
 
 **Why:** Tamsin cannot shelve books until the bays stand. The fitting takes two days and is part of the quote.
 

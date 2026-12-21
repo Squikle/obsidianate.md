@@ -5,7 +5,7 @@ role: "Branch lead"
 ---
 # Mira Thorne
 
-Leads the Eastside opening. Decides what the decision notes leave open.
+Leads the [[Glossary|Eastside]] opening. Decides what the decision notes leave open.
 
 ![[Work.base#This owner]]
 

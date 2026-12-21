@@ -30,7 +30,9 @@ Rules, most important first. Each says what to do and what it saves.
 - **Readers first: a reader's note never explains the vault's own mechanics.** No pixel sizes, size rules, box counts, build steps, checks, or how the note was made. A reader's note says what the thing is and how it works; the vault's mechanics go in the editors' note, and what changed goes in git.
 - **Official text keeps its original words.** A requirement, a decision's wording, a policy or anything quoted from a source stays verbatim with its source (a clause, a date, a link). A summary, table or diagram may sit beside it, never in its place: a paraphrase loses details no one can recover.
 - **Closed items shrink** to a 3-line stub: what it was, why it closed, a link.
-- **Saves:** a note read whole costs a few hundred tokens, so a model can open five and still have room.
+- **Scannable first.** A note a reader scans (a hub, a report, a status page, a follow-up, any note about several items) opens, under its H1, with a summary table or a visual: one row per item with its state, its owner and its link, or a diagram with its caption. The full details come lower, or folded in a collapsed callout (`> [!info]- Details`); folding hides nothing, and every fact, number and source stays. An entity note's summary is its verdict callout ([modeling.md](modeling.md#note-anatomy)). The layout: [vault-style.md](vault-style.md#a-note-a-reader-scans).
+- **A core mental model, when the questions cluster.** When most questions about a note come back to one root constraint (a limit, a dependency, a rule nobody can change), the note says it first and bluntly, in a `> [!important] Core mental model` callout of one or two plain sentences above the summary: "Nothing in the reading room moves until the children's corner has its place; the shelving order and the fitting both wait on it." A reader who holds the constraint stops asking its questions one by one. One per note at most, and none when the questions do not cluster.
+- **Saves:** a note read whole costs a few hundred tokens, so a model can open five and still have room; a scanned note is answered by its first table.
 
 ## 4. State lives in properties, not prose
 
@@ -64,10 +66,20 @@ Rules, most important first. Each says what to do and what it saves.
 ## 8. Keywords: how a reader or model finds a note by a word
 
 - **File names carry the words** (rule 2). Rename a note to change its words; links follow a rename.
-- **No `aliases`.** An alias hides a renamed id, and the link check cannot see it (links resolve by file name, so a typed `[[Alias]]` stays unresolved). An id appears as a link, never as an old-id alias. A tracker key goes in its own property.
-- **A glossary note** defines each domain word once, in a line. Other notes link it on first use rather than redefining.
+- **`aliases` on concept notes only.** A concept note (`type: concept`, or a note in a `concepts/` folder with no other `type`) lists the term's other names in `aliases`, such as an abbreviation: `aliases: [ILL]` on `Interlibrary loan`. On any other note an alias hides a renamed id or an old title, and the link check cannot see it (links resolve by file name, so a typed `[[Alias]]` stays unresolved); the checker warns on it. An id appears as a link, never as an old-id alias. A tracker key goes in its own property.
+- **A glossary note** (`Glossary.md`) defines each domain word once, in one of two forms:
+  - a `## Term` heading with its meaning on the lines under it; a link opens the definition: `[[Glossary#Hold shelf|hold shelf]]`;
+  - a `- **Term:** meaning` line; a link opens the note, `[[Glossary|reading room]]`, or the line itself when it ends in a block id: `- **Back office:** staff only. ^back-office` gives `[[Glossary#^back-office|back office]]`.
+
+  A heading whose first line under it is an entry or a deeper heading groups them (`## Places`) and is no term; neither is a paragraph's bold lead-in (`**Why:** ...`). A word with more to say gets a concept note instead. A heading or entry that lists several terms (`Loan, renewal`), holds code or a link character, or has two characters or fewer, is no term.
+- **Terms link themselves, at first mention.** Each note links the first plain mention of every term (a concept note's name or alias, or a Glossary entry no concept owns) and leaves the later mentions plain. `check_vault.py <vault>` (or `--check`) warns on an unlinked term and writes nothing; `check_vault.py <vault> --fix-links` writes the links, the same way every time:
+  - the longest term first (`ILL desk` before `ILL`), whole words only, the first letter in either case, and the words as written kept as the link's alias (`[[Hold shelf|hold shelf]]`); of a concept and a Glossary entry whose words differ only in the first letter's case, the concept is the term;
+  - `\|` for the alias pipe in a table row, so the row keeps its cells;
+  - frontmatter, headings and callout titles (in a callout too), table header rows, code blocks (in a callout too), inline code, comments, existing links, URLs and a term's own note keep their text; so do the Glossary, append-only parts (a `## Log` section), the folders `changelog/`, `journal/`, `raw/`, `templates/`, `archive/` and `reports/` at any depth, the templates folder Obsidian is set to (`folder` in `.obsidian/templates.json`), `README.md`, `AGENTS.md` and `CLAUDE.md` (read on a forge or by an agent tool, where a wikilink does not render), and plain docs without frontmatter; a note in one of those folders gives no term either;
+  - a word that names a note yet should link nothing, a common word or a homonym whose everyday sense is the usual one (a concept note `Draft` in a vault where most notes say "a first draft"), goes in `.obsidianate/vault.json`, beside the keys the skill records there: `"not_terms": ["Draft", "Check"]`. A word listed there, in any case, is no term, whether a concept's name, an alias or a Glossary entry; the note still opens by its name. A missing file, a file that is no JSON or a `not_terms` that is no list of words is read as none. A word used in another sense in one sentence only gets a plain synonym there instead;
+  - a vault with no concept note and no Glossary has no terms, so nothing changes, and a rerun on a linked vault changes nothing.
 - **Namespaced tags** name the kind (`<project>/<kind>`); a base filters on the tag, so a stray file in the folder stays out.
-- **Saves:** a Haiku-class model searching for a word hits the right file name or glossary line first.
+- **Saves:** a Haiku-class model searching for a word hits the right file name or glossary line first, and a reader meeting a word follows one link to its one definition; nobody keeps those links by hand.
 
 ## 9. Ownership per person or team
 
@@ -115,4 +127,4 @@ A folder may hold a vault, plain Markdown, or a mix. Plain docs are valid: never
 
 ## Navigation test
 
-Before handing over, ask a small model five real questions (a status, a decision, an owner, a number, a "what changed"). Each answer must come from the README router and at most two further notes. The notes that took more are the fix list: add a router row, an index line, or an alias. Procedure: [verify.md](verify.md#navigation-test).
+Before handing over, ask a small model five real questions (a status, a decision, an owner, a number, a "what changed"). Each answer must come from the README router and at most two further notes. The notes that took more are the fix list: add a router row, an index line, or an alias on the concept note. Procedure: [verify.md](verify.md#navigation-test).
