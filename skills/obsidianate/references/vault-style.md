@@ -22,6 +22,32 @@ Two entries in `spec.json`'s `files`: the snippet's text, and the setting that t
 { "path": ".obsidian/appearance.json", "json": { "enabledCssSnippets": ["wide-notes", "vault-style"] }, "merge": true }
 ```
 
+## A note a reader scans
+
+The snippet is made for a note laid out scannable first ([design.md](design.md#3-short-notes-one-fact-in-one-place)); the layout reads as well with it off. Top to bottom:
+
+1. The H1, then a `Core mental model` callout only when the note's questions come back to one root constraint: one or two blunt sentences.
+2. The summary: a table, one row per item with its state, its owner and its link, or a diagram with its caption.
+3. The details, lower or folded in a collapsed callout (`> [!info]- Details`, the `-` folds it). Every fact stays; only its place changes.
+
+```markdown
+# Reading room status
+
+> [!important] Core mental model
+> Nothing in the reading room moves until the children's corner has its place: the shelving order and the fitting both wait on that decision.
+
+| Item | State | Owner |
+|---|---|---|
+| [[D-02 Where the children's corner goes\|D-02 Where the children's corner goes]] | open | [[Mira Thorne]] |
+| [[T-04 Order the shelving\|T-04 Order the shelving]] | waits on D-02 | [[Joss Alder]] |
+| [[T-03 Fit the shelving in the reading room\|T-03 Fit the shelving]] | waits on T-04 | [[Joss Alder]] |
+
+> [!info]- Details
+> The quotes, the dates and the evidence for each row.
+```
+
+The snippet draws the callout as a framed panel tinted by kind and the table with a hairline under every row, so the summary stands apart from the details; a folded callout shows its title only until it is opened.
+
 ## What it styles
 
 | Part | How it looks | Selectors and variables |
@@ -94,4 +120,4 @@ Every text colour reaches at least 4.5:1 on its ground in both modes (WCAG 2.x):
 
 ## Check it
 
-In the render check ([verify.md](verify.md#without-the-cli)), with the snippet on, in light and dark mode: a table in a note, one in a callout and one in a Bases view each show a line under every row and no column lines; a list property's pills keep their × on the pill's line; a ticked checkbox's tick reads plainly; links stand out from body text; every diagram sits centred with no scrollbar at the note's width.
+In the render check ([verify.md](verify.md#without-the-cli)), with the snippet on, in light and dark mode: a table in a note, one in a callout and one in a Bases view each show a line under every row and no column lines; a list property's pills keep their × on the pill's line; a ticked checkbox's tick reads plainly; links stand out from body text; every diagram sits centred with no scrollbar at the note's width; a folded callout shows its title only and opens to every line it holds.

@@ -71,6 +71,6 @@ A `.obsidian/` folder that does not exist yet gets only `types.json`, `appearanc
 | Not written by this tool (an existing doc) | `SKIP`, unless `--force` |
 | `json` with `merge: true` | Merged |
 
-The emitter never deletes. A note dropped from the spec, or moved to a new path, stays on disk with the links to it; delete it only after checking it holds no text the user wrote. Change a title through `aliases` rather than the path.
+The emitter never deletes. A note dropped from the spec, or moved to a new path, stays on disk with the links to it; delete it only after checking it holds no text the user wrote. A title changes only by a deliberate rename with its links fixed, never through `aliases`, which belong on concept notes ([modeling.md](modeling.md#note-anatomy)).
 
 Use `--dry-run` to preview. The manifest of written files and their hashes is `.obsidianate/manifest.json`; `check_vault.py` treats those files as owned and reports problems in them as errors.
