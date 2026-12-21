@@ -1,8 +1,8 @@
-"""Each term of a vault stays linked: a concept note's name and `aliases`, and each Glossary heading no concept owns.
+"""Each term of a vault stays linked: a concept note's name and `aliases`, and each Glossary entry no concept owns.
 
 check_vault.py warns on a note's first plain mention of a term the note does not link; `--fix-links` writes
 that link. Only vault notes (Markdown with frontmatter) are read for mentions; a plain doc keeps its text.
-Stdlib only.
+Stdlib only, Python 3.9+.
 """
 import json
 import os
@@ -10,26 +10,35 @@ import re
 
 from emit_notes import MANIFEST, sha
 
-GLOSSARY = "Glossary.md"  # a note with this file name defines terms: each `## Term` heading is one
+# A note with this file name defines terms: a `## Term` heading with its meaning under it, or a
+# `- **Term:** meaning` list item.
+GLOSSARY = "Glossary.md"
 CONCEPTS_DIR = "concepts"  # a note in a folder of this name is a concept unless its `type` says otherwise
 CONCEPT_TYPE = "concept"  # the `type` value that makes a note a concept wherever it sits
-# Append-only history, raw evidence, templates and done work keep their words.
-SKIP_DIRS = {"changelog", "journal", "raw", "templates", "archive"}
+# Append-only history, raw evidence, templates, done work and generated reports keep their words, at any depth.
+SKIP_DIRS = {"changelog", "journal", "raw", "templates", "archive", "reports"}
+# Read on a forge or by an agent tool, where a wikilink does not render.
+SKIP_FILES = {"readme.md", "agents.md", "claude.md"}
 LOG_HEADING = "## Log"  # an append-only log section: its lines keep their words
 MIN_LEN = 3  # a term of 2 characters or fewer reads as a plain word
 FENCE_RE = re.compile(r"^\s*(?:>\s*)*(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"^(#{1,6}) ")
-# Headings and callout titles keep their text.
-TITLE_RE = re.compile(r"^\s*(?:#{1,6} |(?:>\s*)+\[!)")
+# Headings and callout titles keep their text, in a callout too.
+TITLE_RE = re.compile(r"^\s*(?:>\s*)*(?:#{1,6}[ \t]|\[!)")
 TABLE_ROW_RE = re.compile(r"^\s*(?:>\s*)*\|")
+TABLE_SEP_RE = re.compile(r"^\s*(?:>\s*)*\|?\s*:?-{3,}")  # the line under a table's header row
 # Spans a term inside is not plain text: comments, inline code, wikilinks and embeds, Markdown and reference links,
 # URLs, HTML tags.
 MASK_RE = re.compile(r"%%.*?%%|`[^`]*`|!?\[\[[^\]]*\]\]|!?\[[^\]]*\]\([^)]*\)|\[[^\]]*\]\[[^\]]*\]"
                      r"|https?://\S+|<[^>]+>")
-LINK_RE = re.compile(r"!?\[\[([^\]|#\\]*)(?:#([^\]|\\]*))?")
-GLOSSARY_TERM_RE = re.compile(r"^## (.+?)\s*$", re.M)
-# A heading that lists several terms, shows code or holds a character a link to a heading cannot carry is no term.
-NOT_TERM_RE = re.compile(r"[,`#|\[\]^]")
+# A wikilink: its note, its heading or block, and the words it shows (`\|` in a table).
+LINK_RE = re.compile(r"!?\[\[([^\]|#\\]*)(?:#([^\]|\\]*))?(?:\\?\|([^\]]*))?")
+GLOSSARY_HEADING_RE = re.compile(r"^(#{2,6})[ \t]+(.+?)[ \t]*\r?$")
+# A Glossary list item that defines a term, maybe ending in a block id; a paragraph's bold lead-in is no entry.
+ENTRY_RE = re.compile(r"^[ \t]*[-*+][ \t]+\*\*([^*\n]+?)\*\*")
+BLOCK_ID_RE = re.compile(r"\s\^([A-Za-z0-9-]+)\s*$")
+# A term that lists several words, shows code or holds a character a link cannot carry is no term.
+NOT_TERM_RE = re.compile(r"[,`#|\[\]^:%*]")
 
 
 def body_start(lines):
@@ -60,6 +69,12 @@ def is_glossary(rel):
     return os.path.basename(rel) == GLOSSARY
 
 
+def keeps_words(rel):
+    """A note whose text stays as written: in a folder that keeps its words, at any depth, or read where a wikilink
+    does not render."""
+    return bool({d.lower() for d in rel.split("/")[:-1]} & SKIP_DIRS) or os.path.basename(rel).lower() in SKIP_FILES
+
+
 def is_concept(rel, text):
     """A concept is a note whose `type` is concept, or a note in a concepts folder with no other `type`."""
     if is_glossary(rel) or not rel.endswith(".md"):
@@ -70,8 +85,48 @@ def is_concept(rel, text):
     return CONCEPTS_DIR in (d.lower() for d in rel.split("/")[:-1])
 
 
+def fence_after(fence, m, line):
+    """The fence open after a fence line `m`: a closing line ends the open one, else the line opens one."""
+    if fence is None:
+        return m.group(1)
+    closes = m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip()
+    return None if closes else fence
+
+
+def glossary_entries(text):
+    """(term, anchor or None) per Glossary entry: a bold-lead list item, its block id the anchor, or a heading whose
+    first line under it is its meaning. A heading whose first line under it is an entry or a deeper heading groups
+    them and is no term."""
+    events, fence = [], None  # (kind, heading level, value): a heading, an entry, or any other text
+    lines = text.split("\n")
+    for line in lines[body_start(lines) or 0:]:
+        m = FENCE_RE.match(line)
+        if m:
+            fence = fence_after(fence, m, line)
+            events.append(("text", 0, None))
+            continue
+        h, e = (None, None) if fence else (GLOSSARY_HEADING_RE.match(line), ENTRY_RE.match(line))
+        if h:
+            events.append(("heading", len(h.group(1)), h.group(2)))
+        elif e:
+            block = BLOCK_ID_RE.search(line.rstrip("\r"))
+            term = e.group(1).strip().rstrip(":").strip()
+            events.append(("entry", 0, (term, "^" + block.group(1) if block else None)))
+        elif line.strip():
+            events.append(("text", 0, None))
+    out = []
+    for n, (kind, level, value) in enumerate(events):
+        nxt_kind, nxt_level, _ = events[n + 1] if n + 1 < len(events) else ("text", 0, None)
+        if kind == "entry":
+            out.append(value)
+        elif kind == "heading" and (nxt_kind == "text" or nxt_kind == "heading" and nxt_level <= level):
+            out.append((value, value))
+    return out
+
+
 def term_index(notes):
-    """{term: link target}: each concept's name and aliases, then each one-term Glossary heading no concept owns."""
+    """{term: link target}: each concept's name and aliases, then each one-term Glossary entry no concept owns; of two
+    terms that differ only in their first letter's case, the first one read. A note that keeps its words gives none."""
     index, seen = {}, set()
 
     def add(term, target):
@@ -83,16 +138,16 @@ def term_index(notes):
             index[term] = target
 
     for rel, text in sorted(notes.items()):
-        if is_concept(rel, text):
+        if is_concept(rel, text) and not keeps_words(rel):
             stem = os.path.basename(rel)[:-3]
             for term in [stem] + aliases(text):
                 add(term, stem)
-    glossaries = sorted(rel for rel in notes if is_glossary(rel))
+    glossaries = sorted(rel for rel in notes if is_glossary(rel) and not keeps_words(rel))
     for rel in glossaries:
         name = "Glossary" if len(glossaries) == 1 else rel[:-3]
-        for head in GLOSSARY_TERM_RE.findall(notes[rel]):
-            if not NOT_TERM_RE.search(head):
-                add(head, f"{name}#{head}")
+        for term, anchor in glossary_entries(notes[rel]):
+            if not NOT_TERM_RE.search(term):
+                add(term, f"{name}#{anchor}" if anchor else name)
     return index
 
 
@@ -106,8 +161,8 @@ def term_regex(index):
 
 
 def plain_lines(text):
-    """(line index, line with its non-plain spans blanked) for each body line outside fences, comments, titles
-    and an append-only log."""
+    """(line index, line with its non-plain spans blanked) for each body line outside fences, comments, titles,
+    table header rows and an append-only log."""
     lines, fence, comment, log = text.split("\n"), None, False, False
     for i in range(body_start(lines) or 0, len(lines)):
         line = lines[i]
@@ -117,18 +172,15 @@ def plain_lines(text):
             continue
         m = FENCE_RE.match(line)
         if m:
-            if fence is None:
-                fence = m.group(1)
-                continue
-            if m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip():
-                fence = None
-                continue
+            fence = fence_after(fence, m, line)
+            continue
         if fence:
             continue
         h = HEADING_RE.match(line)
         if h:
             log = line.rstrip() == LOG_HEADING or (log and len(h.group(1)) > LOG_HEADING.index(" "))
-        if not log and not TITLE_RE.match(line):
+        header = TABLE_ROW_RE.match(line) and i + 1 < len(lines) and TABLE_SEP_RE.match(lines[i + 1])
+        if not log and not TITLE_RE.match(line) and not header:
             yield i, MASK_RE.sub(lambda s: " " * len(s.group(0)), line)
 
 
@@ -138,15 +190,22 @@ def link_key(target):
     return os.path.basename(name.strip()).lower() + ("#" + sub.strip().lower() if sub.strip() else "")
 
 
+def term_key(term, target):
+    """One link per key and note: a concept or a Glossary heading or block once, a Glossary entry with no anchor
+    once per term."""
+    key = link_key(target)
+    return key if "#" in target or not is_glossary(target + ".md") else f"{key}|{term.lower()}"
+
+
 def checked(rel, text):
-    """A note whose plain mentions are linked: a vault note outside the Glossary and the folders that keep words."""
-    dirs = {d.lower() for d in rel.split("/")[:-1]}
-    return rel.endswith(".md") and not is_glossary(rel) and not dirs & SKIP_DIRS \
+    """A note whose plain mentions are linked: a vault note outside the Glossary and the notes that keep words."""
+    return rel.endswith(".md") and not is_glossary(rel) and not keeps_words(rel) \
         and body_start(text.split("\n")) is not None
 
 
 def first_mentions(rel, text, index, regex=None):
-    """{target: (line index, start, end)} of the first plain mention of each target the note doesn't link yet."""
+    """{key: (target, line index, start, end)} of the first plain mention of each term key the note doesn't link
+    yet."""
     regex = regex or term_regex(index)
     if regex is None or not checked(rel, text):
         return {}
@@ -154,15 +213,15 @@ def first_mentions(rel, text, index, regex=None):
     own, linked = os.path.basename(rel)[:-3], set()
     for m in LINK_RE.finditer(text):
         name = link_key(m.group(1)) or own.lower()
-        linked |= {name, f"{name}#{(m.group(2) or '').strip().lower()}"}
+        linked |= {name, f"{name}#{(m.group(2) or '').strip().lower()}", f"{name}|{(m.group(3) or '').strip().lower()}"}
     out = {}
     for i, line in plain_lines(text):
         for m in regex.finditer(line):
             term = by_key[m.group(0)[0].lower() + m.group(0)[1:]]
-            target = index[term]
-            covers = {link_key(target), f"glossary#{term.lower()}"}
-            if target != own and target not in out and not covers & linked:
-                out[target] = (i, m.start(), m.end())
+            target, key = index[term], term_key(term, index[term])
+            covers = {key, f"glossary#{term.lower()}"}
+            if link_key(target).partition("#")[0] != own.lower() and key not in out and not covers & linked:
+                out[key] = (target, i, m.start(), m.end())
     return out
 
 
@@ -172,22 +231,22 @@ def link(target, said, in_table):
 
 
 def link_first(rel, text, index, regex=None):
-    """The text with the first plain mention of each unlinked target linked; a table row escapes the alias pipe."""
+    """The text with the first plain mention of each unlinked term linked; a table row escapes the alias pipe."""
     lines = text.split("\n")
-    spots = sorted(first_mentions(rel, text, index, regex).items(), key=lambda kv: kv[1], reverse=True)
-    for target, (i, a, b) in spots:
+    spots = sorted(first_mentions(rel, text, index, regex).values(), key=lambda s: s[1:], reverse=True)
+    for target, i, a, b in spots:
         line = lines[i]
         lines[i] = line[:a] + link(target, line[a:b], bool(TABLE_ROW_RE.match(line))) + line[b:]
     return "\n".join(lines)
 
 
 def warnings(notes, scope=None):
-    """(note, message) for each target a note in scope (all notes when None) mentions in plain text and doesn't link."""
+    """(note, message) for each term a note in scope (all notes when None) mentions in plain text and doesn't link."""
     index, out = term_index(notes), []
     regex = term_regex(index)
     for rel in sorted(notes if scope is None else set(notes) & set(scope)):
         lines = notes[rel].split("\n")
-        for target, (i, a, b) in sorted(first_mentions(rel, notes[rel], index, regex).items(), key=lambda kv: kv[1]):
+        for target, i, a, b in sorted(first_mentions(rel, notes[rel], index, regex).values(), key=lambda s: s[1:]):
             said = lines[i][a:b]
             out.append((rel, f"line {i + 1}: unlinked term '{said}'; link its first mention as "
                              f"{link(target, said, bool(TABLE_ROW_RE.match(lines[i])))} "

@@ -247,14 +247,38 @@ class TermLinks(unittest.TestCase):
                     manifest = json.load(fh)
         return outs, after, manifest
 
+    GLOSSARY = "---\nwhat: x\n---\n# Glossary\n\n- **Reading room:** the front room.\n"
+
     def test_check(self):
         lines, rc = run_lines({"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE,
-                               "people/Ann.md": "---\naliases: [Annie]\n---\n# Ann\n", "plan/Plain.md": "An ILL.\n"})
+                               "people/Ann.md": "---\naliases: [Annie]\n---\n# Ann\n", "plan/Plain.md": "An ILL.\n",
+                               "reference/Glossary.md": self.GLOSSARY,
+                               "plan/B.md": "---\nwhat: x\n---\n| Room | Use |\n|---|---|\n| reading room | x |\n"})
         self.assertEqual(rc, 0, lines)
         self.assertEqual([line for line in lines if "unlinked term" in line],
                          ["WARN  plan/A.md: line 4: unlinked term 'ILL'; link its first mention as "
-                          "[[Interlibrary loan|ILL]] (check_vault.py --fix-links does it)"])
+                          "[[Interlibrary loan|ILL]] (check_vault.py --fix-links does it)",
+                          "WARN  plan/B.md: line 6: unlinked term 'reading room'; link its first mention as "
+                          "[[Glossary\\|reading room]] (check_vault.py --fix-links does it)"])
         self.assertEqual([line.split(":")[0] for line in lines if "'aliases'" in line], ["WARN  people/Ann.md"])
+
+    def test_check_flag(self):
+        """--check writes nothing, like no flag; it and --fix-links exclude each other."""
+        notes = {"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE}
+        with tempfile.TemporaryDirectory() as vault:
+            for name, body in notes.items():
+                os.makedirs(os.path.dirname(os.path.join(vault, name)), exist_ok=True)
+                with open(os.path.join(vault, name), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(body)
+            for args, rc, said in (([], 0, "unlinked term 'ILL'"), (["--check"], 0, "unlinked term 'ILL'"),
+                                   (["--check", "--fix-links"], 2, "not allowed with argument")):
+                with self.subTest(args):
+                    p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, vault, *args],
+                                       capture_output=True, text=True, encoding="utf-8")
+                    self.assertEqual(p.returncode, rc, p.stdout + p.stderr)
+                    self.assertIn(said, p.stdout + p.stderr)
+                    with open(os.path.join(vault, "plan/A.md"), encoding="utf-8", newline="") as fh:
+                        self.assertEqual(fh.read(), self.NOTE)
 
     def test_fix_links(self):
         cases = [

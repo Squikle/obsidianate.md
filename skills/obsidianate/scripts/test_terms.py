@@ -12,9 +12,15 @@ NOTES = {
     "concepts/Interlibrary loan.md": "---\ntype: concept\naliases: [ILL]\n---\n# Interlibrary loan\n",
     "concepts/Hold shelf.md": "---\ntags: [x]\n---\n# Hold shelf\n",
     "concepts/All concepts.md": "---\ntype: view\n---\n# All concepts\n",
+    "templates/Concept template.md": "---\ntype: concept\n---\n# The thing\n",
+    "cases/Archive/Old idea.md": "---\ntype: concept\n---\n# Old idea\n",
     "desk/Return slot.md": "---\ntype: concept\naliases:\n  - drop box\n  - \"book drop\"\n---\n# Return slot\n",
     "concepts/Glossary.md": "---\nwhat: x\n---\n# Glossary\n## ILL\nx\n## hold shelf\nx\n## ILL desk\nx\n## ISBN\nx\n"
-                            "## ID\nx\n## Loan, renewal\nx\n## `due_date`\nx\n## C# shelf\nx\n",
+                            "## ID\nx\n## Loan, renewal\nx\n## `due_date`\nx\n## C# shelf\nx\n"
+                            "**Lead words:** a paragraph.\n## Places\n\n- **Reading room:** the front room.\n"
+                            "- **Back office**: staff only. ^back-office\n- **reading room:** a second line.\n"
+                            "## Kinds\n### Ledger\nx\n"
+                            "```\n## Not a heading\n- **Fenced word:** x\n```\n",
 }
 
 
@@ -25,11 +31,14 @@ class Index(unittest.TestCase):
         self.assertEqual(terms.term_index(NOTES), {
             "Interlibrary loan": "Interlibrary loan", "ILL": "Interlibrary loan", "Hold shelf": "Hold shelf",
             "Return slot": "Return slot", "drop box": "Return slot", "book drop": "Return slot",
-            "ILL desk": "Glossary#ILL desk", "ISBN": "Glossary#ISBN"})
+            "ILL desk": "Glossary#ILL desk", "ISBN": "Glossary#ISBN", "Reading room": "Glossary",
+            "Back office": "Glossary#^back-office", "Ledger": "Glossary#Ledger"})
 
     def test_two_glossaries_link_by_path(self):
-        notes = {"a/Glossary.md": "---\nwhat: x\n---\n## Shelf mark\n", "b/Glossary.md": "---\nwhat: x\n---\n## Due slip\n"}
-        self.assertEqual(terms.term_index(notes), {"Shelf mark": "a/Glossary#Shelf mark", "Due slip": "b/Glossary#Due slip"})
+        notes = {"a/Glossary.md": "---\nwhat: x\n---\n## Shelf mark\n",
+                 "b/Glossary.md": "---\nwhat: x\n---\n## Due slip\nx\n- **Fine slip:** x\n"}
+        self.assertEqual(terms.term_index(notes), {"Shelf mark": "a/Glossary#Shelf mark",
+                                                   "Due slip": "b/Glossary#Due slip", "Fine slip": "b/Glossary"})
 
     def test_no_terms(self):
         """A vault with no concept note and no Glossary changes nothing and warns about nothing."""
@@ -65,6 +74,19 @@ class Terms(unittest.TestCase):
         ("All concepts and Glossary\n", None),
         ("%%ILL%% and\n%%\nILL\n%%\n", None),
         ("## Log\n- 2026-01-02: ILL sent\n## Next\nILL\n", f"## Log\n- 2026-01-02: ILL sent\n## Next\n{ILL}\n"),
+        ("| ILL | ISBN |\n|---|:--|\n| ILL | x |\n> | ILL |\n> | --- |\n",
+         "| ILL | ISBN |\n|---|:--|\n| [[Interlibrary loan\\|ILL]] | x |\n> | ILL |\n> | --- |\n"),
+        ("> [!info]- Chart\n> ```mermaid\n> A[ILL] --> B\n> ```\n", None),
+        ("> [!info]- ILL\n> ## ILL\n>### On ILL\n", None),
+        ("> [!note] Title\n> uses ILL\n", f"> [!note] Title\n> uses {ILL}\n"),
+        ("the reading room and the back office\n",
+         "the [[Glossary|reading room]] and the [[Glossary#^back-office|back office]]\n"),
+        ("[[Glossary|Reading room]] then reading room\n", None),
+        ("[[Glossary]] then reading room\n", "[[Glossary]] then [[Glossary|reading room]]\n"),
+        ("| a | back office |\n", "| a | [[Glossary#^back-office\\|back office]] |\n"),
+        ("a Ledger\n", "a [[Glossary#Ledger|Ledger]]\n"),
+        ("Places, Kinds, Not a heading, Fenced word, lead words\n", None),
+        ("Concept template and Old idea\n", None),
     ]
     NOTES_CASES = [
         # (note, whole text, text after --fix-links, or None)
@@ -79,6 +101,12 @@ class Terms(unittest.TestCase):
         ("raw/x.md", FM + "ILL\n", None),
         ("templates/x.md", FM + "ILL\n", None),
         ("cases/Archive/x.md", FM + "ILL\n", None),
+        ("archive/x.md", FM + "ILL\n", None),
+        ("reports/Status.md", FM + "ILL\n", None),
+        ("plan/reports/x.md", FM + "ILL\n", None),
+        ("README.md", FM + "ILL\n", None),
+        ("plan/AGENTS.md", FM + "ILL\n", None),
+        ("CLAUDE.md", FM + "ILL\n", None),
     ]
 
     def cases(self):
@@ -110,6 +138,9 @@ class Terms(unittest.TestCase):
                                         "(check_vault.py --fix-links does it)"),
                           ("plan/A.md", "line 4: unlinked term 'ISBN'; link its first mention as "
                                         "[[Glossary#ISBN|ISBN]] (check_vault.py --fix-links does it)")])
+        self.assertEqual(terms.warnings({**NOTES, "plan/A.md": FM + "| a | reading room |\n"}),
+                         [("plan/A.md", "line 4: unlinked term 'reading room'; link its first mention as "
+                                        "[[Glossary\\|reading room]] (check_vault.py --fix-links does it)")])
 
 
 class Aliases(unittest.TestCase):

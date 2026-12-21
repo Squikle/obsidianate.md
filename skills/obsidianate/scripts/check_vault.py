@@ -2,7 +2,7 @@
 """Static checks for an Obsidian vault: properties, links, embeds, Bases, Canvas, ids, waits, copied diagrams.
 
 Usage:
-  python3 check_vault.py VAULT [--all-errors] [--fix-links]
+  python3 check_vault.py VAULT [--all-errors] [--check | --fix-links]
 
 Stdlib only. YAML is parsed with PyYAML when installed, else with `ruby -ryaml`.
 When neither exists, YAML syntax is not checked and the summary says so.
@@ -12,8 +12,9 @@ Problems in other files (pre-existing docs) are WARNs, unless --all-errors is se
 or no manifest exists. Exit status is 1 when there is at least one ERROR.
 
 Terms (terms.py): a note's first plain mention of a concept note's name or alias, or of a
-Glossary heading, is a WARN until the note links it. --fix-links writes those links first,
-in the same files whose problems are ERRORs, then checks the result; a rerun changes nothing.
+Glossary entry, is a WARN until the note links it. --check writes nothing (the default).
+--fix-links writes those links first, in the same files whose problems are ERRORs, then checks
+the result; a rerun changes nothing.
 """
 import argparse
 import json
@@ -23,6 +24,7 @@ import shutil
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True  # a skill folder stays as installed
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terms  # noqa: E402
 
@@ -685,8 +687,10 @@ def main():
     ap.add_argument("vault")
     ap.add_argument("--all-errors", action="store_true")
     ap.add_argument("--log-base", metavar="REV", help="a git revision whose case log lines must be kept unchanged")
-    ap.add_argument("--fix-links", action="store_true",
-                    help="link the first plain mention of each term before checking, in the files held to ERRORs")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="write nothing (the default)")
+    mode.add_argument("--fix-links", action="store_true",
+                      help="link the first plain mention of each term before checking, in the files held to ERRORs")
     args = ap.parse_args()
     vault = os.path.abspath(args.vault)
 
