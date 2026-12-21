@@ -50,7 +50,7 @@ class Index(unittest.TestCase):
 
 
 class Terms(unittest.TestCase):
-    """The first plain mention of a concept's name or alias, or of a Glossary heading, in a note links to it."""
+    """The first plain mention of a concept's name or alias, or of a Glossary entry, in a note links to it."""
 
     BODIES = [
         # (body under FM, the body after --fix-links, or None when nothing changes)
