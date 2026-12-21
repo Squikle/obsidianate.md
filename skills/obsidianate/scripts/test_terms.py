@@ -1,6 +1,7 @@
 """Tests for terms.py. Run: python3 -X utf8 -m unittest discover -s skills/obsidianate/scripts -p 'test_*.py'"""
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -141,6 +142,67 @@ class Terms(unittest.TestCase):
         self.assertEqual(terms.warnings({**NOTES, "plan/A.md": FM + "| a | reading room |\n"}),
                          [("plan/A.md", "line 4: unlinked term 'reading room'; link its first mention as "
                                         "[[Glossary\\|reading room]] (check_vault.py --fix-links does it)")])
+
+
+class Settings(unittest.TestCase):
+    """A word in `not_terms` links nothing; a note in a skipped folder keeps its words and gives no term."""
+
+    def test_not_terms(self):
+        """`not_terms` drops a concept's alias and Glossary entries, in any case; the other terms still link."""
+        words = ["ill", "READING ROOM", "Ledger"]
+        self.assertEqual(terms.term_index(NOTES, not_terms=words), {
+            "Interlibrary loan": "Interlibrary loan", "Hold shelf": "Hold shelf",
+            "Return slot": "Return slot", "drop box": "Return slot", "book drop": "Return slot",
+            "ILL desk": "Glossary#ILL desk", "ISBN": "Glossary#ISBN", "Back office": "Glossary#^back-office"})
+        text = FM + "Ask for an ILL in the reading room, a Ledger by the hold shelf.\n"
+        notes = {**NOTES, "plan/A.md": text}
+        self.assertEqual(terms.link_first("plan/A.md", text, terms.term_index(notes, not_terms=words)),
+                         FM + "Ask for an ILL in the reading room, a Ledger by the [[Hold shelf|hold shelf]].\n")
+        self.assertEqual([m.split(";")[0] for r, m in terms.warnings(notes, not_terms=words) if r == "plan/A.md"],
+                         ["line 4: unlinked term 'hold shelf'"])
+
+    def test_skip_dirs(self):
+        """A folder name matches at any depth; a folder path, from the vault's root; either in any case."""
+        skip = terms.SKIP_DIRS | {"copy-me", "meta/tpl"}
+        notes = {**NOTES, "copy-me/Shelving.md": "---\ntype: concept\n---\n# Shelving\n",
+                 "meta/tpl/Front desk.md": "---\ntype: concept\n---\n# Front desk\n"}
+        self.assertTrue({"Shelving", "Front desk"} <= set(terms.term_index(notes)))
+        index = terms.term_index(notes, skip_dirs=skip)
+        self.assertFalse({"Shelving", "Front desk"} & set(index))
+        cases = [
+            # (note, whether it keeps its words)
+            ("copy-me/x.md", True), ("a/Copy-Me/x.md", True), ("meta/tpl/x.md", True), ("META/Tpl/b/x.md", True),
+            ("templates/x.md", True), ("a/meta/tpl/x.md", False), ("meta/x.md", False), ("copy-me.md", False),
+        ]
+        for rel, kept in cases:
+            with self.subTest(rel):
+                text = FM + "an ILL\n"
+                self.assertEqual(terms.link_first(rel, text, index, skip_dirs=skip), text if kept else FM + f"an {ILL}\n")
+                self.assertEqual(len([r for r, _ in terms.warnings({**notes, rel: text}, skip_dirs=skip) if r == rel]),
+                                 0 if kept else 1)
+
+    def test_vault_settings(self):
+        """Settings that are missing, no JSON or of another shape are read as none; a word list keeps its strings."""
+        cases = [
+            # (case, .obsidianate/vault.json or None, .obsidian/templates.json or None, not_terms, folders added)
+            ("no settings", None, None, (), set()),
+            ("words and a folder", '{"docs": "built", "not_terms": ["Draft", "check"]}', '{"folder": "/copy-me/"}',
+             ("Draft", "check"), {"copy-me"}),
+            ("a nested folder", None, '{"folder": "meta/tpl"}', (), {"meta/tpl"}),
+            ("no JSON", '{"not_terms": [', "{folder", (), set()),
+            ("JSON that is no object", '["Draft"]', '"copy-me"', (), set()),
+            ("values of another type", '{"not_terms": "Draft"}', '{"folder": 5}', (), set()),
+            ("a list with values that are no words", '{"not_terms": ["Draft", 3, null, ["x"], " "]}', '{"folder": " "}',
+             ("Draft",), set()),
+        ]
+        for case, settings, templates, words, folders in cases:
+            with self.subTest(case), tempfile.TemporaryDirectory() as vault:
+                for rel, text in ((terms.VAULT_SETTINGS, settings), (terms.TEMPLATES_SETTINGS, templates)):
+                    if text is not None:
+                        os.makedirs(os.path.dirname(os.path.join(vault, rel)), exist_ok=True)
+                        with open(os.path.join(vault, rel), "w", encoding="utf-8") as fh:
+                            fh.write(text)
+                self.assertEqual(terms.vault_settings(vault), (words, frozenset(terms.SKIP_DIRS | folders)))
 
 
 class Aliases(unittest.TestCase):

@@ -9,6 +9,7 @@ import os
 import re
 
 from emit_notes import MANIFEST, sha
+from rebuild import MARKER as VAULT_SETTINGS  # its `not_terms`: words that name a note yet link nothing
 
 # A note with this file name defines terms: a `## Term` heading with its meaning under it, or a
 # `- **Term:** meaning` list item.
@@ -16,7 +17,8 @@ GLOSSARY = "Glossary.md"
 CONCEPTS_DIR = "concepts"  # a note in a folder of this name is a concept unless its `type` says otherwise
 CONCEPT_TYPE = "concept"  # the `type` value that makes a note a concept wherever it sits
 # Append-only history, raw evidence, templates, done work and generated reports keep their words, at any depth.
-SKIP_DIRS = {"changelog", "journal", "raw", "templates", "archive", "reports"}
+SKIP_DIRS = frozenset({"changelog", "journal", "raw", "templates", "archive", "reports"})
+TEMPLATES_SETTINGS = os.path.join(".obsidian", "templates.json")  # its `folder`: the templates folder Obsidian uses
 # Read on a forge or by an agent tool, where a wikilink does not render.
 SKIP_FILES = {"readme.md", "agents.md", "claude.md"}
 LOG_HEADING = "## Log"  # an append-only log section: its lines keep their words
@@ -69,10 +71,33 @@ def is_glossary(rel):
     return os.path.basename(rel) == GLOSSARY
 
 
-def keeps_words(rel):
-    """A note whose text stays as written: in a folder that keeps its words, at any depth, or read where a wikilink
-    does not render."""
-    return bool({d.lower() for d in rel.split("/")[:-1]} & SKIP_DIRS) or os.path.basename(rel).lower() in SKIP_FILES
+def read_json(vault, rel):
+    """A vault's JSON settings file as a dict; {} when it is missing, unreadable, no JSON or no object."""
+    try:
+        with open(os.path.join(vault, rel), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def vault_settings(vault):
+    """(the words that are no terms, the folders whose notes keep their words): `not_terms` of the vault's settings,
+    and SKIP_DIRS with the templates folder Obsidian is set to. A value of another shape is read as none."""
+    words = read_json(vault, VAULT_SETTINGS).get("not_terms")
+    folder = read_json(vault, TEMPLATES_SETTINGS).get("folder")
+    folder = folder.strip().strip("/") if isinstance(folder, str) else ""
+    return (tuple(w for w in words if isinstance(w, str) and w.strip()) if isinstance(words, list) else (),
+            SKIP_DIRS | {folder} if folder else SKIP_DIRS)
+
+
+def keeps_words(rel, skip_dirs=SKIP_DIRS):
+    """A note whose text stays as written: under a folder of `skip_dirs` (a name at any depth, a path with a `/` from
+    the vault's root, either in any case), or read where a wikilink does not render."""
+    low = rel.lower()
+    folders = low.split("/")[:-1]
+    return os.path.basename(low) in SKIP_FILES or any(
+        low.startswith(d.lower() + "/") if "/" in d else d.lower() in folders for d in skip_dirs)
 
 
 def is_concept(rel, text):
@@ -124,13 +149,14 @@ def glossary_entries(text):
     return out
 
 
-def term_index(notes):
+def term_index(notes, not_terms=(), skip_dirs=SKIP_DIRS):
     """{term: link target}: each concept's name and aliases, then each one-term Glossary entry no concept owns; of two
-    terms that differ only in their first letter's case, the first one read. A note that keeps its words gives none."""
-    index, seen = {}, set()
+    terms that differ only in their first letter's case, the first one read. A note that keeps its words gives none,
+    and a word of `not_terms`, in any case, is no term."""
+    index, seen, drop = {}, set(), {w.lower() for w in not_terms}
 
     def add(term, target):
-        if len(term) < MIN_LEN:
+        if len(term) < MIN_LEN or term.lower() in drop:
             return
         key = term[0].lower() + term[1:]
         if key not in seen:
@@ -138,11 +164,11 @@ def term_index(notes):
             index[term] = target
 
     for rel, text in sorted(notes.items()):
-        if is_concept(rel, text) and not keeps_words(rel):
+        if is_concept(rel, text) and not keeps_words(rel, skip_dirs):
             stem = os.path.basename(rel)[:-3]
             for term in [stem] + aliases(text):
                 add(term, stem)
-    glossaries = sorted(rel for rel in notes if is_glossary(rel) and not keeps_words(rel))
+    glossaries = sorted(rel for rel in notes if is_glossary(rel) and not keeps_words(rel, skip_dirs))
     for rel in glossaries:
         name = "Glossary" if len(glossaries) == 1 else rel[:-3]
         for term, anchor in glossary_entries(notes[rel]):
@@ -197,17 +223,17 @@ def term_key(term, target):
     return key if "#" in target or not is_glossary(target + ".md") else f"{key}|{term.lower()}"
 
 
-def checked(rel, text):
+def checked(rel, text, skip_dirs=SKIP_DIRS):
     """A note whose plain mentions are linked: a vault note outside the Glossary and the notes that keep words."""
-    return rel.endswith(".md") and not is_glossary(rel) and not keeps_words(rel) \
+    return rel.endswith(".md") and not is_glossary(rel) and not keeps_words(rel, skip_dirs) \
         and body_start(text.split("\n")) is not None
 
 
-def first_mentions(rel, text, index, regex=None):
+def first_mentions(rel, text, index, regex=None, skip_dirs=SKIP_DIRS):
     """{key: (target, line index, start, end)} of the first plain mention of each term key the note doesn't link
     yet."""
     regex = regex or term_regex(index)
-    if regex is None or not checked(rel, text):
+    if regex is None or not checked(rel, text, skip_dirs):
         return {}
     by_key = {t[0].lower() + t[1:]: t for t in index}
     own, linked = os.path.basename(rel)[:-3], set()
@@ -230,23 +256,24 @@ def link(target, said, in_table):
     return f"[[{target}]]" if said == target else f"[[{target}{pipe}{said}]]"
 
 
-def link_first(rel, text, index, regex=None):
+def link_first(rel, text, index, regex=None, skip_dirs=SKIP_DIRS):
     """The text with the first plain mention of each unlinked term linked; a table row escapes the alias pipe."""
     lines = text.split("\n")
-    spots = sorted(first_mentions(rel, text, index, regex).values(), key=lambda s: s[1:], reverse=True)
+    spots = sorted(first_mentions(rel, text, index, regex, skip_dirs).values(), key=lambda s: s[1:], reverse=True)
     for target, i, a, b in spots:
         line = lines[i]
         lines[i] = line[:a] + link(target, line[a:b], bool(TABLE_ROW_RE.match(line))) + line[b:]
     return "\n".join(lines)
 
 
-def warnings(notes, scope=None):
+def warnings(notes, scope=None, not_terms=(), skip_dirs=SKIP_DIRS):
     """(note, message) for each term a note in scope (all notes when None) mentions in plain text and doesn't link."""
-    index, out = term_index(notes), []
+    index, out = term_index(notes, not_terms, skip_dirs), []
     regex = term_regex(index)
     for rel in sorted(notes if scope is None else set(notes) & set(scope)):
         lines = notes[rel].split("\n")
-        for target, i, a, b in sorted(first_mentions(rel, notes[rel], index, regex).values(), key=lambda s: s[1:]):
+        for target, i, a, b in sorted(first_mentions(rel, notes[rel], index, regex, skip_dirs).values(),
+                                      key=lambda s: s[1:]):
             said = lines[i][a:b]
             out.append((rel, f"line {i + 1}: unlinked term '{said}'; link its first mention as "
                              f"{link(target, said, bool(TABLE_ROW_RE.match(lines[i])))} "
@@ -266,14 +293,14 @@ def read(path):
         return fh.read()
 
 
-def fix_vault(vault, files, scope=None):
+def fix_vault(vault, files, scope=None, not_terms=(), skip_dirs=SKIP_DIRS):
     """Link the first plain mention of each term in every note of `files` in scope (all when None); the notes changed.
 
     A note the manifest records as written by emit_notes.py, unedited since, keeps that record for its linked text,
     so the next emit still updates it.
     """
     notes = {rel: read(os.path.join(vault, rel)) for rel in files if rel.endswith(".md")}
-    index = term_index(notes)
+    index = term_index(notes, not_terms, skip_dirs)
     regex = term_regex(index)
     mpath = os.path.join(vault, MANIFEST)
     manifest = {}
@@ -284,7 +311,7 @@ def fix_vault(vault, files, scope=None):
     for rel, text in sorted(notes.items()):
         if scope is not None and rel not in scope:
             continue
-        new = link_first(rel, text, index, regex)
+        new = link_first(rel, text, index, regex, skip_dirs)
         if new == text:
             continue
         with open(os.path.join(vault, rel), "w", encoding="utf-8", newline="") as fh:

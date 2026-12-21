@@ -12,7 +12,9 @@ Problems in other files (pre-existing docs) are WARNs, unless --all-errors is se
 or no manifest exists. Exit status is 1 when there is at least one ERROR.
 
 Terms (terms.py): a note's first plain mention of a concept note's name or alias, or of a
-Glossary entry, is a WARN until the note links it. --check writes nothing (the default).
+Glossary entry, is a WARN until the note links it; a word of `not_terms` in
+VAULT/.obsidianate/vault.json is no term, and the templates folder VAULT/.obsidian/templates.json
+names keeps its words. --check writes nothing (the default).
 --fix-links writes those links first, in the same files whose problems are ERRORs, then checks
 the result; a rerun changes nothing.
 """
@@ -703,7 +705,8 @@ def main():
 
     files = sorted(walk(vault))
     scope = None if owned is None or args.all_errors else owned
-    linked = terms.fix_vault(vault, files, scope) if args.fix_links else []
+    not_terms, skip_dirs = terms.vault_settings(vault)
+    linked = terms.fix_vault(vault, files, scope, not_terms, skip_dirs) if args.fix_links else []
     for f in linked:
         print("LINKED " + f)
     texts, md_info, base_views, prop_types, ids, notes, base_data = {}, {}, {}, {}, {}, {}, {}
@@ -746,7 +749,7 @@ def main():
     check_cases(notes, texts, files, rep, args.log_base, vault)
     check_diagram_copies(parsed, rep)
     notes_md = {f: t for f, t in texts.items() if f.endswith(".md")}
-    for f, msg in terms.warnings(notes_md) + terms.alias_warnings(notes_md):
+    for f, msg in terms.warnings(notes_md, None, not_terms, skip_dirs) + terms.alias_warnings(notes_md):
         rep.add(f, msg, "warn")
 
     for key, kinds in sorted(prop_types.items()):

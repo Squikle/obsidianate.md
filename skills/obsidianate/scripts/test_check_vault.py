@@ -281,6 +281,34 @@ class TermLinks(unittest.TestCase):
                     with open(os.path.join(vault, "plan/A.md"), encoding="utf-8", newline="") as fh:
                         self.assertEqual(fh.read(), self.NOTE)
 
+    def test_settings(self):
+        """A word in `not_terms` of .obsidianate/vault.json links nothing, in any case, and a malformed one is read as
+        none; the templates folder .obsidian/templates.json names keeps its words and gives no term."""
+        notes = {"concepts/Interlibrary loan.md": self.CONCEPT, "plan/A.md": self.NOTE}
+        desk = "---\nwhat: x\n---\nAt the Front desk.\n"
+        cases = [
+            # (case, the files added, the notes after --fix-links, the notes --check warns on)
+            ("no settings", {}, {"plan/A.md": self.LINKED}, ["plan/A.md"]),
+            ("a word that is no term", {".obsidianate/vault.json": '{"docs": "built", "not_terms": ["ill"]}'},
+             {"plan/A.md": self.NOTE}, []),
+            ("not_terms that is no list", {".obsidianate/vault.json": '{"not_terms": "ILL"}'},
+             {"plan/A.md": self.LINKED}, ["plan/A.md"]),
+            ("settings that are no JSON", {".obsidianate/vault.json": '{"not_terms": ['},
+             {"plan/A.md": self.LINKED}, ["plan/A.md"]),
+            ("the templates folder", {".obsidian/templates.json": '{"folder": "copy-me"}', "copy-me/Note.md": self.NOTE,
+                                      "copy-me/Front desk.md": "---\ntype: concept\n---\n# Front desk\n",
+                                      "plan/B.md": desk},
+             {"plan/A.md": self.LINKED, "copy-me/Note.md": self.NOTE, "plan/B.md": desk}, ["plan/A.md"]),
+        ]
+        for case, added, want, warned in cases:
+            with self.subTest(case):
+                lines, rc = run_lines({**notes, **added})
+                self.assertEqual(rc, 0, lines)
+                self.assertEqual([line.split()[1][:-1] for line in lines if "unlinked term" in line], warned, lines)
+                _, after, _ = self.fix({**notes, **added}, None, [])
+                for name, text in want.items():
+                    self.assertEqual(after[name], text, name)
+
     def test_example_is_clean(self):
         """The worked example passes every check, its term links included."""
         p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, EXAMPLE, "--check"],
