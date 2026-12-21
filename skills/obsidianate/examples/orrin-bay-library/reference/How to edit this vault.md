@@ -24,7 +24,7 @@ For editors. Readers start at [[README]]; terms are in the [[Glossary]].
 |---|---|
 | `id`, `what` | The id that starts the file name; one line saying what the note is |
 | `owner` | One link to a person: who acts now |
-| `send_to` | Who gets the item when the owner acts: a link to a person's or a body's note (`[[Town council]]`), or `nobody` when the owner finishes it. A party with no note gets one, so its name is a link. Needed while an item is open; it is the grouping of the `This owner` view |
+| `send_to` | Who gets the item when the [[Glossary\|owner]] acts: a link to a person's or a body's note (`[[Town council]]`), or `nobody` when the owner finishes it. A party with no note gets one, so its name is a link. Needed while an item is open; it is the grouping of the `This owner` view |
 | `waits_on` | Items this one waits on. The note that waits owns the link |
 | `blocks` | Written by `tools/derive.py`: the reverse of `waits_on` |
 | `done`, `outcome` | The checkbox; a closed decision also has its answer and source |

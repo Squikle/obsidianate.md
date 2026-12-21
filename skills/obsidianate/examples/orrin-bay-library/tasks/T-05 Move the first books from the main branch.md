@@ -12,4 +12,4 @@ done: false
 
 **What Tamsin does:** Move 4,000 books in three van trips, in the week before opening, and shelve them by label.
 
-**Why:** The branch opens with a stocked reading room. The books go only onto fitted, labelled shelves.
+**Why:** The branch opens with a stocked [[Glossary|reading room]]. The books go only onto fitted, labelled shelves.

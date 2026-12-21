@@ -53,7 +53,7 @@ erDiagram
 
 | Line | Written in | Why there |
 |---|---|---|
-| `owner` | the task or decision | each item has exactly one owner, so the single link sits on the "many" side |
+| `owner` | the task or decision | each item has exactly one [[Glossary\|owner]], so the single link sits on the "many" side |
 | `waits_on` | the item that waits | it holds the reason for this pair; the reverse list `blocks` is written by `tools/derive.py` and never by hand |
 | `raw` | the measurement | the summary points at its raw file; the raw file never changes |
 | `notes` | the change note | an old entry is never edited, so the entry names what it touched |

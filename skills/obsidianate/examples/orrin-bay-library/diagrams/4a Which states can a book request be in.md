@@ -57,7 +57,7 @@ stateDiagram-v2
 
 | State | Where the slip is | Moved on by |
 |---|---|---|
-| asked at the desk | Eastside desk | [[Tamsin Vale]] writes the slip |
-| on tomorrow's list, pulled | main branch | the pick list; a book not in the stacks is asked of the loan network |
+| asked at the desk | [[Glossary\|Eastside]] desk | [[Tamsin Vale]] writes the slip |
+| on tomorrow's list, pulled | [[Glossary\|main branch]] | the pick list; a book not in the stacks is asked of the loan network |
 | asked of the loan network, on the van | outside the library | the network, then the courier |
 | on the hold shelf | Eastside hold shelf | the visitor, or the seven-day limit (an example value for this invented library) |

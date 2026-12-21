@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emit_notes  # noqa: E402
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check_vault.py")
+EXAMPLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "orrin-bay-library")
 FLOW = "```mermaid\nflowchart LR\n  A[Code] --> B(Model)\n```\n"
 FLOW_SPACED = "```mermaid\nflowchart LR\n    A[Code]   -->  B(Model)\n\n```\n"
 OTHER = "```mermaid\nflowchart LR\n  C[Code] --> D[(Store)]\n```\n"
@@ -279,6 +280,13 @@ class TermLinks(unittest.TestCase):
                     self.assertIn(said, p.stdout + p.stderr)
                     with open(os.path.join(vault, "plan/A.md"), encoding="utf-8", newline="") as fh:
                         self.assertEqual(fh.read(), self.NOTE)
+
+    def test_example_is_clean(self):
+        """The worked example passes every check, its term links included."""
+        p = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, EXAMPLE, "--check"],
+                           capture_output=True, text=True, encoding="utf-8")
+        lines = p.stdout.splitlines()
+        self.assertEqual((p.returncode, lines[-1].split(", files")[0]), (0, "errors: 0, warnings: 0"), lines)
 
     def test_fix_links(self):
         cases = [

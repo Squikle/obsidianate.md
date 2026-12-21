@@ -4,7 +4,7 @@ what: "the way a request for a book that is not on the Eastside shelves travels 
 ---
 # Which way does a book request travel?
 
-A request starts at the Eastside desk, is filled from the main branch stacks, and comes back on the courier van to the hold shelf. A book the main branch does not hold first comes from the regional loan network: step 4 in [[2a What happens when a visitor asks for a book that is not on the shelf]], which also has the order of the calls.
+A request starts at the [[Glossary|Eastside]] desk, is filled from the [[Glossary|main branch]] stacks, and comes back on the courier van to the hold shelf. A book the main branch does not hold first comes from the regional loan network: step 4 in [[2a What happens when a visitor asks for a book that is not on the shelf]], which also has the order of the calls.
 
 *Figure 1a: the path of one request, a row at a time from the top. Numbers 1 to 6 are the steps in the table below. Each rounded box with a note opens it.*
 

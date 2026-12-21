@@ -12,9 +12,9 @@ done: false
 
 **Agent rule:** Mira cannot decide this alone: the town council approves any fee policy. Do not announce fine-free lending before its answer.
 
-**Question for the Town council:** Should children's loans at Eastside be free of late fines?
+**Question for the Town council:** Should children's loans at [[Glossary|Eastside]] be free of late fines?
 
 ## Options
 1. **Fine-free for children only: recommended.** Removes the barrier for families and costs little.
-2. **Keep fines as at the main branch: not yet taken.** No new rule, but families may stay away.
+2. **Keep fines as at the [[Glossary|main branch]]: not yet taken.** No new rule, but families may stay away.
 3. **Fine-free for everyone: not yet taken.** Simple to explain, but it loses the fine income the main branch relies on.
